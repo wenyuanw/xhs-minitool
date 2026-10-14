@@ -12,7 +12,7 @@ band:{tc:'#222222',oc:'none',bg:'#ffffff',gap:10,rad:0,fs:6,pos:'bottom',ratio:'
 xhs:{tc:'#ffffff',oc:'#FF2442',bg:'#fff5f6',gap:14,rad:22,fs:8,pos:'bottom',ratio:'0.75',band:0},
 warm:{tc:'#FFF8E7',oc:'#7a4a2a',bg:'#F6EFE6',gap:16,rad:14,fs:7,pos:'bottom',ratio:'1',band:0},
 mono:{tc:'#ffffff',oc:'none',bg:'#111111',gap:6,rad:0,fs:6,pos:'center',ratio:'1',band:0}};
-const DEF={tpl:'auto',theme:'recipe',stretch:1,cols:'0',ratio:'1',pos:'bottom',fmt:'png',tc:'#ffffff',oc:'#222222',bg:'#ffffff',gap:8,rad:0,fs:7,ow:1536,band:0};
+const DEF={tpl:'auto',theme:'recipe',stretch:1,cols:'0',ratio:'1',pos:'bottom',fmt:'png',tc:'#ffffff',oc:'#222222',bg:'#ffffff',gap:8,rad:0,fs:7,ow:1536,band:0,adapt:0};
 let S=Object.assign({},DEF);
 const SW={tc:['#ffffff','#222222','#FFE14D','#FF2442','#FFF8E7'],oc:['none','#222222','#ffffff','#FF2442','#7a4a2a'],bg:['#ffffff','#111111','#fff5f6','#F6EFE6','#EEF3EE']};
 let tt;function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms||1600)}
@@ -22,12 +22,12 @@ function syncUI(){document.querySelectorAll('.tp').forEach(b=>{b.classList.toggl
 document.querySelectorAll('.sw').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==S[k]));const c=s.querySelector('input');if(S[k]!='none')c.value=S[k]});
 document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.t==S.theme));
 ['fs','gap','rad','ow'].forEach(k=>$(k).value=S[k]);$('o-fs').textContent=S.fs+'%';$('o-gap').textContent=S.gap+' px';$('o-rad').textContent=S.rad+' px';$('o-ow').textContent=S.ow+' px';
-$('v-layout').textContent=`${RN[S.cols]} · ${RA[S.ratio]}`;$('v-text').textContent=`${PN[S.pos]} · ${S.fs}%`;$('v-color').textContent=S.band?'白底条':(S.oc=='none'?'无描边':'描边');$('v-exp').textContent=`${S.ow}px · ${S.fmt=='png'?'PNG':'JPG'}`}
+$('v-layout').textContent=`${RN[S.cols]} · ${RA[S.ratio]}`;$('v-text').textContent=`${PN[S.pos]} · ${S.adapt?'自适应':'统一'} ${S.fs}%`;$('v-color').textContent=S.band?'白底条':(S.oc=='none'?'无描边':'描边');$('v-exp').textContent=`${S.ow}px · ${S.fmt=='png'?'PNG':'JPG'}`}
 function set(k,v){S[k]=v;if(!['ow','fmt','theme'].includes(k))S.theme='';save();syncUI();schedule()}
 document.querySelectorAll('.sw').forEach(s=>{const k=s.dataset.k;SW[k].forEach(c=>{const b=document.createElement('button');b.dataset.v=c;b.setAttribute('aria-label',c=='none'?'无':c);
 b.style.background=c=='none'?'repeating-linear-gradient(45deg,#fff 0 4px,#e5e5e5 4px 8px)':c;b.onclick=()=>set(k,c);s.appendChild(b)});
 const l=document.createElement('label');l.className='cp';l.innerHTML='<input type="color" aria-label="自定义颜色">';l.firstChild.oninput=e=>set(k,e.target.value);s.appendChild(l)});
-document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(s.dataset.k,['stretch','band'].includes(s.dataset.k)?+b.dataset.v:b.dataset.v)}));
+document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(s.dataset.k,['stretch','band','adapt'].includes(s.dataset.k)?+b.dataset.v:b.dataset.v)}));
 ['fs','gap','rad','ow'].forEach(k=>$(k).addEventListener('input',()=>set(k,+$(k).value)));
 $('tpls').innerHTML=TPLS.map(([id,nm])=>`<button class="tp" role="option" data-tpl="${id}"><span class="b"><svg viewBox="0 0 24 24"><path d="${TICON[id]}"/></svg></span>${nm}</button>`).join('');
 $('tpls').addEventListener('click',e=>{const b=e.target.closest('.tp');if(!b)return;S.tpl=b.dataset.tpl;save();syncUI();schedule();const n=TPLS.find(t=>t[0]==S.tpl)[1];if(S.tpl=='card')toast('多写一行作为卡片标题');else toast(n)});
@@ -112,12 +112,21 @@ else if(t=='mag'){let y=g,i=0,s=0;while(i<n){const m=n-i;if(m>=3){const bw=(W-3*
 else if(t=='pola'){const cols=n<=2?n:n<=6?2:3,p=g*1.6,cw=(W-p*(cols+1))/cols,ch=cw*.9,fb=cw*.24;let y=p;for(let i=0;i<n;i+=cols){const m=Math.min(cols,n-i),off=(W-(m*cw+(m+1)*p))/2;for(let j=0;j<m;j++){const ii=i+j;C.push({X:p+off+j*(cw+p)+cw*.06,Y:y+cw*.06,cw:cw*.88,ch,frame:{X:p+off+j*(cw+p),Y:y,w:cw,h:ch+cw*.12+fb},below:fb,rot:((ii%3)-1)*1.6*Math.PI/180})}y+=ch+cw*.12+fb+p}H=y}
 return{cells:C,H:Math.round(H),rad:(t=='pola'?0:S.rad)*k,ar,extra,k}}
 function wrapText(x,s,w,max){const out=[];let cur='';for(const ch of s){if(x.measureText(cur+ch).width>w&&cur){out.push(cur);cur=ch;if(out.length==max)break}else cur+=ch}if(out.length<max&&cur)out.push(cur);return out}
+function wrapAll(x,s,w){const out=[];let cur='';for(const ch of s){if(x.measureText(cur+ch).width>w&&cur){out.push(cur);cur=ch}else cur+=ch}if(cur)out.push(cur);return out}
+function captionParts(cap){return String(cap||'').split(/[\/|｜]/).map(s=>s.trim()).filter(Boolean)}
+function wrapParts(x,parts,w){const lines=[];parts.forEach(p=>wrapAll(x,p,w).forEach(l=>lines.push(l)));return lines}
+function cellFont(cell,ar,k){const tw=Math.min(cell.cw,cell.ch*ar);return Math.max(tw*S.fs/100,34*k)}
+function measureCaption(x,parts,fs,maxW){x.font=`bold ${fs}px ${FONT}`;const lines=wrapParts(x,parts,maxW);let widest=0;lines.forEach(l=>{const w=x.measureText(l).width;if(w>widest)widest=w});return{lines,widest,tot:fs*1.28*lines.length,pad:fs*.5}}
+function captionFits(m,maxW,maxH){return m.widest<=maxW+1&&m.tot+m.pad*2<=maxH}
+function fontThatFits(x,parts,upper,maxW,maxH){if(!parts.length)return upper;const floor=Math.min(upper,Math.max(12,upper*.45));if(captionFits(measureCaption(x,parts,upper,maxW),maxW,maxH))return upper;if(!captionFits(measureCaption(x,parts,floor,maxW),maxW,maxH))return floor;let lo=floor,hi=upper;for(let n=0;n<12;n++){const mid=(lo+hi)/2;if(captionFits(measureCaption(x,parts,mid,maxW),maxW,maxH))lo=mid;else hi=mid}return lo}
+function unifiedFont(x,L,k){let fs=0,seen=false;items.forEach((it,i)=>{const cell=L.cells[i];if(!cell||cell.right||(cell.below!=null&&cell.below))return;const upper=cellFont(cell,L.ar,k),parts=captionParts(it.cap);const fit=fontThatFits(x,parts,upper,cell.cw*.9,cell.ch);fs=seen?Math.min(fs,fit):fit;seen=true});return fs}
 function layout(W){return (S.tpl&&S.tpl!='auto')?tplLayout(W):autoLayout(W)}
 function rr(x,X,Y,w,h,r){x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)}
 let lastL=null,lastC=null;
 function draw(W){if(!items.length||items.some(i=>!i.img))return null;const L=layout(W),ar=L.ar,rad=L.rad,k=W/1536,t=S.tpl||'auto';if(W==1536)lastL=L;
 const c=document.createElement('canvas');c.width=W;c.height=L.H;const x=c.getContext('2d');x.fillStyle=t=='pola'&&S.bg=='#ffffff'?'#F4F1EC':S.bg;x.fillRect(0,0,W,L.H);
 const dark=['#111111','#000000'].includes(S.bg),ink=dark?'#f2f2f2':'#222',sub=dark?'#aaa':'#666';
+const sharedFs=S.adapt?0:unifiedFont(x,L,k);
 if(L.extra&&L.extra.head){const h=L.extra.head;x.fillStyle='#FF2442';x.fillRect(0,0,W,h.h);x.fillStyle='#fff';let fs=h.h*.36;x.font=`bold ${fs}px ${FONT}`;const mw=x.measureText(h.title).width;if(mw>W*.86){fs*=W*.86/mw;x.font=`bold ${fs}px ${FONT}`}x.textAlign='left';x.textBaseline='middle';x.fillText(h.title,W*.07,h.h/2)}
 items.forEach((it,i)=>{const cell=L.cells[i];if(!cell)return;const {X,Y,cw,ch}=cell,im=it.img,tw=Math.min(cw,ch*ar);x.save();
 if(cell.frame){const f=cell.frame;x.translate(f.X+f.w/2,f.Y+f.h/2);x.rotate(cell.rot||0);x.translate(-(f.X+f.w/2),-(f.Y+f.h/2));x.shadowColor='rgba(0,0,0,.18)';x.shadowBlur=24*k;x.shadowOffsetY=6*k;x.fillStyle='#fff';x.fillRect(f.X,f.Y,f.w,f.h);x.shadowColor='transparent'}
@@ -133,9 +142,11 @@ x.restore();return}
 if(cell.right){const rx=X+cw+L.k*40,rw=cell.right;let fs=60*L.k;x.textAlign='left';x.textBaseline='top';x.fillStyle='#FF2442';x.font=`bold ${fs*1.1}px ${FONT}`;x.fillText(String(cell.num).padStart(2,'0'),rx,Y+fs*.3);
 x.fillStyle=ink;x.font=`bold ${fs}px ${FONT}`;const [h0,...rest]=raw;const l1=wrapText(x,h0||'',rw,2);l1.forEach((l,j)=>x.fillText(l,rx,Y+fs*1.8+j*fs*1.35));x.fillStyle=sub;x.font=`${fs*.8}px ${FONT}`;wrapText(x,rest.join(' '),rw,3).forEach((l,j)=>x.fillText(l,rx,Y+fs*1.9+l1.length*fs*1.35+j*fs*1.15));x.restore();return}
 x.save();rr(x,X,Y,cw,ch,rad);x.clip();
-const lines=raw.slice(0,3);
-if(lines.length){let fs=Math.max(tw*S.fs/100,34*k);x.font=`bold ${fs}px ${FONT}`;const mw=Math.max(...lines.map(l=>x.measureText(l).width));if(mw>cw*.9){fs*=cw*.9/mw;x.font=`bold ${fs}px ${FONT}`}
-const lh=fs*1.28,tot=lh*lines.length,pad=fs*.5;let y0=S.pos=='top'?Y+pad:S.pos=='center'?Y+(ch-tot)/2:Y+ch-tot-pad;
+let lines,fs;
+if(S.adapt){lines=raw.slice(0,3);if(lines.length){fs=cellFont(cell,ar,k);x.font=`bold ${fs}px ${FONT}`;const mw=Math.max(...lines.map(l=>x.measureText(l).width));if(mw>cw*.9){fs*=cw*.9/mw;x.font=`bold ${fs}px ${FONT}`}}}
+else{fs=sharedFs||cellFont(cell,ar,k);x.font=`bold ${fs}px ${FONT}`;lines=wrapParts(x,raw,cw*.9)}
+if(lines.length){
+const lh=fs*1.28,tot=lh*lines.length,pad=fs*.5;let y0=S.pos=='top'?Y+pad:S.pos=='center'?Y+(ch-tot)/2:Y+ch-tot-pad;if(y0<Y)y0=Y;if(tot<ch&&y0+tot>Y+ch)y0=Y+ch-tot;
 if(S.band){x.fillStyle='rgba(255,255,255,.9)';const by=S.pos=='top'?Y:y0-pad*.6;x.fillRect(X,by,cw,tot+pad*1.2+(S.pos=='center'?0:pad*.4))}
 x.textAlign='center';x.textBaseline='top';x.lineJoin='round';
 lines.forEach((l,j)=>{const ty=y0+j*lh+fs*.08,tx=X+cw/2;if(S.oc!='none'){x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=fs*.25;x.strokeStyle=S.oc;x.lineWidth=Math.max(2,fs*.16);x.strokeText(l,tx,ty);x.shadowBlur=0}

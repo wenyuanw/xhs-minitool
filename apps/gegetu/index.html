@@ -40,7 +40,7 @@
 <div class="striphint" id="striphint" hidden>长按拖动可调整顺序，或点一下图片再用前移 / 后移</div>
 </section>
 <section class="ed" aria-label="文字">
-<textarea id="caps" aria-label="配图文字，每行对应一张图" placeholder="每行一句，自动配到对应图片上…&#10;用 / 换行，写 - 跳过这张图"></textarea>
+<textarea id="caps" aria-label="配图文字，每行对应一张图" placeholder="每行一句，自动配到对应图片上…&#10;长句自动换行，用 / 可手动换行，写 - 跳过这张图"></textarea>
 <p class="hint">发笔记时，这段文字会作为笔记正文。</p>
 <div class="lc" id="lc"></div>
 </section>
@@ -89,6 +89,7 @@
 <div class="f"><label>圆角 <output id="o-rad"></output></label><input type="range" id="rad" min="0" max="40" aria-label="圆角"></div></div>
 <div class="grp" id="g-text"><h3>文字样式</h3>
 <div class="f"><label>位置</label><div class="seg" data-k="pos"><button type="button" data-v="bottom">底部</button><button type="button" data-v="center">居中</button><button type="button" data-v="top">顶部</button></div></div>
+<div class="f"><label>自适应字号</label><div class="seg" data-k="adapt"><button type="button" data-v="0">统一</button><button type="button" data-v="1">自适应</button></div></div>
 <div class="f"><label>大小 <output id="o-fs"></output></label><input type="range" id="fs" min="3" max="14" step="0.5" aria-label="文字大小"></div>
 <div class="f"><label>底条</label><div class="seg" data-k="band"><button type="button" data-v="0">无</button><button type="button" data-v="1">白色底条</button></div></div></div>
 <div class="grp" id="g-color"><h3>颜色</h3>
@@ -100,7 +101,7 @@
 <div class="f"><label>格式</label><div class="seg" data-k="fmt"><button type="button" data-v="png">PNG 高清</button><button type="button" data-v="jpeg">JPG 体积小</button></div></div></div>
 </div></div>
 <div class="sheet" id="sheetEd" role="dialog" aria-label="编辑文字"><div class="hd"><i></i><b id="edTitle">编辑文字</b></div><div class="bd">
-<textarea id="editT" placeholder="写一句话，回车换行（最多 3 行）"></textarea>
+<textarea id="editT" placeholder="写一句话，回车换行。长句会自动折行"></textarea>
 <div class="ft"><div class="mvbar edmv"><span>调整顺序</span><button type="button" id="edL"><svg class="i"><use href="#i-chev"/></svg>前移</button><button type="button" id="edR">后移<svg class="i"><use href="#i-chev"/></svg></button></div><button type="button" class="save" id="edOk">完成</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/src/main.js"></script>
