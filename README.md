@@ -112,7 +112,7 @@ my-tool/
 | `apps/football-catch` | 绿茵门神 | 30 秒接球小游戏 | `pnpm dev:football-catch` |
 | `apps/slow-paddle` | 慢桨 | 像素划水、收集与发明信片 | `pnpm dev:slow-paddle` |
 
-各示例的玩法和打包说明写在对应目录的 `README.md`。新项目请参考 `hello-minitool` 的 Storage 写法。格格图和慢桨在确认原生存储中没有记录时才尝试迁移旧数据，浏览器预览只保留本次操作。薯 Emoji 和绿茵门神仍使用历史浏览器存储，重新发布前需要按当前规则迁移。
+各示例的玩法和打包说明写在对应目录的 `README.md`。新项目请参考 `hello-minitool` 的 Storage 写法。格格图、慢桨、薯 Emoji 和绿茵门神在确认容器存储中没有记录时才尝试迁移旧数据。普通浏览器预览只保留本次操作。详见[薯 Emoji 和绿茵门神的真机验证步骤](docs/storage-preview.md)。
 
 ## 创服重点开放的六项能力
 

@@ -9,7 +9,7 @@
 - 正向查询：粘贴 / 输入 emoji 查看详情
 - 反向查询：中文关键词模糊搜索
 - 五类分类浏览（强调装饰 / 情感表达 / 种草推荐 / 视觉美化 / 符号标记）
-- 本地收藏（IndexedDB）
+- 本地收藏（小红书容器 Storage）
 - 最近使用（最多 20 条，首页展示 8 条）
 - 搜索历史
 
@@ -50,10 +50,14 @@ pnpm --filter shu-emoji dev
 | 框架 | Vite + 原生 JS |
 | 路由 | Hash Router（`#/`） |
 | 数据 | `src/data/emojis.json`（打包进 JS） |
-| 存储 | IndexedDB：`favorites` / `recent` / `searchHistory` |
+| 存储 | 容器 Storage 的 `shu-emoji-v1`，保存收藏、最近使用和搜索记录 |
 | 字体 | 包内 `ZCOOLKuaiLe-ui.woff2` |
 | 提交目录 | `xhs-tool/` |
 | 共享构建 | `xhs-minitool-vite-config` / `xhs-minitool-pack` / `xhs-minitool-validate` |
+
+## 存储迁移
+
+9.46+ 优先读取 `shu-emoji-v1` 的 JSON 数据。仅当原生记录为空时检查旧版 IndexedDB 的 `shu-emoji-db`，按 `favorites`、`recent`、`searchHistory` 三张表恢复数据，回读确认后只移除匹配的旧记录。明确的低版本客户端保留原有兼容路径。普通浏览器、版本未知或读取异常时仅保留本次操作。详见[真机验证步骤](../../docs/storage-preview.md)。
 
 ## 提交包说明
 

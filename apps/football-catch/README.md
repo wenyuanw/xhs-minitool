@@ -61,6 +61,10 @@
 
 ---
 
+## 存储迁移
+
+9.46+ 将最高分和静音设置统一存到容器 Storage 的 `football-catch-v1`。只有原生记录为空时才检查旧版 `football-catch-best` 和 `football-catch-muted`，迁移回读一致才移除匹配的旧值。默认静音，明确的低版本客户端保留原有兼容路径。网页预览或无法读取时显示「本次最高分」。详见[真机验证步骤](../../docs/storage-preview.md)。
+
 ## 开发说明
 
 ```bash
