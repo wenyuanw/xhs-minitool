@@ -16,7 +16,21 @@
   </head>
   <body>
     <div id="app">
-      <main id="page" class="page" aria-live="polite"></main>
+      <main id="page" class="page" aria-live="polite">
+        <header class="hero">
+          <img class="logo" src="./icons/xhs-logo.svg" width="96" height="96" alt="" />
+          <p class="eyebrow">小红书小工具</p>
+          <h1>{{title}}</h1>
+          <p class="slogan">{{slogan}}</p>
+        </header>
+        <section class="card counter-card">
+          <p id="counter-status">正在读取计数…</p>
+          <button type="button" class="counter" id="counter-btn" disabled>
+            <span class="counter-label">已点</span>
+            <span class="counter-value" id="counter-value">0</span>
+          </button>
+        </section>
+      </main>
     </div>
     <div id="toast" class="toast" hidden></div>
     <script type="module" src="/src/main.js"></script>

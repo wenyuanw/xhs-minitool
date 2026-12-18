@@ -4,8 +4,8 @@
   --muted: #7a6a70;
   --accent: #ff2442;
   --card: #ffffff;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --chrome-top: 76px;
+  --safe-bottom: 0px;
   color-scheme: light;
 }
 
@@ -26,7 +26,15 @@ body {
 }
 
 body {
-  padding: calc(16px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+  padding: calc(16px + var(--chrome-top)) 16px calc(24px + var(--safe-bottom));
+}
+
+@supports (padding: env(safe-area-inset-bottom)) {
+  :root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+@supports (padding: max(1px, 2px)) {
+  body { padding-top: calc(16px + max(var(--chrome-top), var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); }
 }
 
 #app {
@@ -37,7 +45,10 @@ body {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+}
+
+.page > * + * {
+  margin-top: 20px;
 }
 
 .hero {
@@ -99,7 +110,6 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
   cursor: pointer;
 }
 
@@ -118,6 +128,7 @@ body {
 }
 
 .counter-value {
+  margin-top: 6px;
   font-size: 3.25rem;
   font-weight: 700;
   line-height: 1;
@@ -130,6 +141,7 @@ body {
   left: 50%;
   bottom: calc(24px + var(--safe-bottom));
   transform: translateX(-50%);
+  max-width: 90vw;
   max-width: min(90vw, 360px);
   padding: 10px 14px;
   border-radius: 10px;
