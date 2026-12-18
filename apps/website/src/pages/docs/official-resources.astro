@@ -1,65 +1,42 @@
 ---
 import DocsLayout from '../../layouts/DocsLayout.astro';
+import GuideCommand from '../../components/GuideCommand.astro';
+import { guide, references } from '../../data/guide';
 ---
 
-<DocsLayout
-  slug="official-resources"
-  title="官方资源"
-  description="小红书官方提供的小工具说明、能力清单和上传入口。"
->
+<DocsLayout slug="official-resources" title="官方资源" description="小红书小工具最新开发者文档、开放能力、权限通知及上传入口。">
   <h1>官方资源</h1>
-  <p>
-    这一页汇总了小红书公开的小工具资料。建议在<strong>开始开发前</strong>和<strong>准备上传前</strong>各看一遍，避免做到一半才发现平台不支持。
-  </p>
+  <p>开发时从<a href={guide}>小红书小工具开发者文档</a>查当前能力。发布前再次核对具体专题、平台通知和账号权限。</p>
 
-  <h2>小工具操作指南</h2>
-  <p>小红书官方的入门说明，介绍小工具是什么、怎么创建和提交。</p>
-  <p>
-    <a
-      href="https://fe.xiaohongshu.com/ditto/vincent/0df3caa3417d4c008b2c06689cf1653a?naviHidden=yes&fullscreen=true&source=wowcard"
-      target="_blank"
-      rel="noopener"
-      >打开：小工具操作指南</a
-    >
-  </p>
+  <h2>按任务查文档</h2>
+  <p>选好任务和输出格式，复制命令到项目根目录运行，即可读取最新官方文档。</p>
+  <GuideCommand />
+  <p>不知道专题 ID 时，用 <code>search</code> 搜中文关键词或 API 名，再用返回的 ID 读取正文。比如查找排行榜的提交方法，可以这样做。</p>
+  <pre><code>pnpm guide search 排行榜
+pnpm guide search submitScore
+pnpm guide api.leaderboard api.client-version api.call</code></pre>
 
-  <h2>能力清单</h2>
-  <p>官方列出的 Web 能力边界和端 API：保存图片到相册、唤起笔记发布页、临时文件、Storage 本地缓存，以及客户端版本要求。做功能设计前建议先看这里。</p>
-  <p>
-    <a
-      href="https://miniapp-sandbox.xiaohongshu.com/minitool/doc"
-      target="_blank"
-      rel="noopener"
-      >打开：小工具开发者文档与能力清单</a
-    >
-  </p>
+  <h2>给 Agent 的文档入口</h2>
+  <p>把 <a href="/llms.txt">本站 llms.txt</a> 交给 Agent，它可以直接读取以下 Markdown 文件。项目内的示例和清单随脚手架维护。</p>
+  <ul>
+    {Object.entries(references).map(([id, text]) => (
+      <li><a href={`/docs/${id}.md`}>{text.split('\n')[0].replace(/^# /, '')}</a></li>
+    ))}
+  </ul>
+  <p>查询当前平台规则时，从<a href={guide + '/llms.txt'}>官方 llms.txt</a> 或<a href={guide + '/docs/topics.json'}>专题目录</a>找到原文。按<a href={guide + '/skill.md'}>官方读取指引</a>保留原文链接、修订号和未核验的条件。</p>
 
-  <h2>创作服务平台（上传入口）</h2>
-  <p>打包好 zip 后，在这里上传、预览和提交你的小工具。</p>
-  <p>
-    <a href="https://creator.xiaohongshu.com/new/red-app" target="_blank" rel="noopener"
-      >打开：创作服务平台 · 小工具</a
-    >
-  </p>
+  <h2>创服重点能力</h2>
+  <ul>
+    <li><a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">付费功能与定价规则</a>由创服配置，选择模式前阅读第六章。</li>
+    <li><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a>和<a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a>需核对内测权限。</li>
+    <li><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a>需 appId 加白，接入前检查<a href={guide + '/docs/notice-ai-text-model-retirement'}>模型下线通知</a>。</li>
+    <li><a href={guide + '/docs/platform-api-share'}>分享</a>适用于全屏容器，<a href={guide + '/docs/platform-api-post-note'}>发布笔记</a>会将用户作品带到发布页。</li>
+  </ul>
+  <p>其他能力见<a href={guide + '/docs/platform-api-list'}>API 一览</a>。同步检查<a href={guide + '/docs/notice-permission-check'}>权限校验升级</a>和<a href={guide + '/docs/notice-follow-popup-retirement'}>关注弹窗下线</a>。</p>
 
-  <h2>官方打包规范 Skill</h2>
-  <p>
-    已核验的官方包：
-    <a href="https://fe-static.xhscdn.com/mini-tool/20260831163932/minitool-zip-builder-1.6.0.skill" target="_blank" rel="noopener">minitool-zip-builder 1.6.0.skill</a>。
-    下载后按使用的工具解压：Codex 放到 <code>.codex/</code>，Cursor / Claude Code 放到 <code>.claude/</code>，其他工具放到 <code>.skill/</code>。
-  </p>
-  <p>
-    官方文档要求从上传页「第一步：调整为符合小红书规范的代码格式」复制当前完整改写口令，交给 AI 助手获取对应版本 Skill，再按其要求校验、修复和打包。
-  </p>
-  <p>
-    <a
-      href="https://creator.xiaohongshu.com/new/red-app"
-      target="_blank"
-      rel="noopener"
-      >前往上传页获取当前改写口令与 Skill</a
-    >
-  </p>
-  <p>项目自带的 <code>.agents/skills/minitool-zip-builder/</code> 以官方 1.6.0 为基线，并于 2026-09-16 按现行能力网页补充 API 指引。官方原包尚未包含 Storage API，部分媒体字段也与网页不同；仓库维护版保留网页中的存储与版本要求，并记录差异，不与官方原包混称。</p>
-  <p>1.6.0 是已核验的下载版本，不代表已确认没有更新版本。正式上传仍请核对上传页的最新要求。</p>
-  <p><code>pnpm build</code> + <code>pnpm validate</code> 可用于本地构建与静态检查；相册、笔记发布和原生存储仍需在小红书容器中验证。</p>
+  <h2>用 Agent 创作</h2>
+  <p>从<a href="/docs/agent-management/">Agent 托管指南</a>了解如何获取管理口令、连接账号、扫码预览和送审。平台当前支持范围见<a href={guide + '/docs/container-runtime'}>第三方 AI 工具开发指南</a>。只配置本地开发环境时，参考<a href={guide + '/docs/agent-setup'}>通用 Agent 接入说明</a>。</p>
+
+  <h2>打包与发布</h2>
+  <p>按<a href={guide + '/docs/h5-zip'}>ZIP 验收规范</a>检查产物。在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>手动上传时，复制当次完整改写口令，使用其中指定的 Skill 与版本。仓库内的开发技能供日常工作使用，不能代替上传页校验。</p>
 </DocsLayout>

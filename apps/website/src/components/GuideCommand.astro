@@ -1,0 +1,208 @@
+---
+import { tasks } from '../data/guide';
+
+const options = Object.entries(tasks);
+const formats = [
+  { id: 'full', title: '正文', detail: 'Markdown 正文与修订号', path: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5' },
+  { id: 'list', title: '目录', detail: '只列文档标题与链接', path: 'M4 6h1 M4 12h1 M4 18h1 M9 6h11 M9 12h11 M9 18h11' },
+  { id: 'json', title: 'JSON', detail: '供 Agent 读取的结构化文档', path: 'M9 4Q5 4 6 9Q6 12 3 12Q6 12 6 15Q5 20 9 20 M15 4Q19 4 18 9Q18 12 21 12Q18 12 18 15Q19 20 15 20' },
+];
+---
+<div class="guide-builder">
+  <div class="controls">
+    <div class="task">
+      <span class="caption" id="task-label">开发任务</span>
+      <button type="button" id="guide-task" role="combobox" aria-labelledby="task-label"
+        aria-controls="guide-tasks" aria-expanded="false" aria-haspopup="listbox">
+        <svg class="book" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" />
+        </svg>
+        <span>{options[0][1].title}</span>
+        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div id="guide-tasks" role="listbox" aria-labelledby="task-label" hidden>
+        {options.map(([id, task], index) => (
+          <div role="option" id={`task-${id}`} data-task={id} aria-selected={index === 0}>
+            <span>{task.title}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+          </div>
+        ))}
+      </div>
+    </div>
+    <fieldset id="guide-format">
+      <legend class="caption">输出格式</legend>
+      <div class="segments">
+        {formats.map(({ id, title, detail, path }, index) => (
+          <label title={detail}>
+            <input type="radio" name="guide-format" value={id} checked={index === 0} aria-label={detail} />
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>{title}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+  <pre id="guide-command" data-copy-code><code aria-live="polite">pnpm guide {options[0][0]}</code></pre>
+</div>
+
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('#guide-task')!;
+  const menu = document.querySelector<HTMLElement>('#guide-tasks')!;
+  const options = Array.from(menu.querySelectorAll<HTMLElement>('[role="option"]'));
+  const formats = document.querySelector('#guide-format')!;
+  const output = document.querySelector('#guide-command code')!;
+  let selected = 0;
+  let active = 0;
+
+  function update() {
+    const format = formats.querySelector<HTMLInputElement>('input:checked')!.value;
+    const task = options[selected].dataset.task;
+    const command = format === 'json'
+      ? `pnpm --silent guide ${task} --json`
+      : `pnpm guide ${task}${format === 'list' ? ' --list' : ''}`;
+    // Keep flags intact across line breaks while preserving plain spaces for copy.
+    output.replaceChildren();
+    for (const word of command.split(' ')) {
+      const token = document.createElement('span');
+      token.textContent = word;
+      if (output.firstChild) output.append(' ');
+      output.append(token);
+    }
+    output.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function highlight(index: number) {
+    options[active].classList.remove('active');
+    active = Math.max(0, Math.min(options.length - 1, index));
+    const option = options[active];
+    option.classList.add('active');
+    trigger.setAttribute('aria-activedescendant', option.id);
+    if (option.offsetTop < menu.scrollTop) menu.scrollTop = option.offsetTop;
+    if (option.offsetTop + option.offsetHeight > menu.scrollTop + menu.clientHeight) {
+      menu.scrollTop = option.offsetTop + option.offsetHeight - menu.clientHeight;
+    }
+  }
+  function openMenu() {
+    const bounds = trigger.getBoundingClientRect();
+    const below = innerHeight - bounds.bottom - 16;
+    const above = bounds.top - 88;
+    const up = below < 260 && above > below;
+    menu.classList.toggle('above', up);
+    menu.style.maxHeight = Math.min(320, Math.max(100, up ? above : below)) + 'px';
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    highlight(selected);
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+  }
+  function choose(index: number) {
+    options[selected].setAttribute('aria-selected', 'false');
+    selected = index;
+    options[selected].setAttribute('aria-selected', 'true');
+    trigger.querySelector('span')!.textContent = options[selected].querySelector('span')!.textContent;
+    closeMenu();
+    trigger.focus({ preventScroll: true });
+    update();
+  }
+  trigger.addEventListener('click', () => menu.hidden ? openMenu() : closeMenu());
+  trigger.addEventListener('keydown', (event) => {
+    const key = event.key;
+    if (key === 'Escape' || key === 'Tab') {
+      closeMenu();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(key)) return;
+    event.preventDefault();
+    if (key === 'Enter' || key === ' ') {
+      if (menu.hidden) openMenu();
+      else choose(active);
+      return;
+    }
+    if (menu.hidden) openMenu();
+    if (key === 'Home' || key === 'End') highlight(key === 'Home' ? 0 : options.length - 1);
+    else highlight(active + (key === 'ArrowDown' ? 1 : -1));
+  });
+  options.forEach((option, index) => option.addEventListener('click', () => choose(index)));
+  document.addEventListener('pointerdown', (event) => {
+    if (!menu.hidden && !trigger.parentElement?.contains(event.target as Node)) closeMenu();
+  });
+  formats.addEventListener('change', update);
+  update();
+</script>
+
+<style>
+  .guide-builder {
+    margin: 1.2rem 0 1.6rem;
+    padding: clamp(.85rem, 2vw, 1.3rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 5px 20px rgb(30 44 74 / 5%);
+  }
+  .controls { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+  .task { position: relative; min-width: 0; }
+  .caption { display: block; margin: 0 0 .55rem; padding: 0; font-size: .88rem; font-weight: 600; }
+  svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #guide-task {
+    display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 48px;
+    padding: .6rem .8rem; border-radius: 11px; background: white; border: 1px solid #dce0e6;
+    font: 500 .94rem/1.4 var(--font-body); color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .book { color: var(--accent-deep); }
+  .arrow { margin-left: auto; color: var(--muted); transition: transform .16s; }
+  #guide-task:hover { border-color: #bdc3cd; }
+  #guide-task:focus-visible, #guide-task[aria-expanded=true], input:focus-visible + span {
+    outline: 3px solid rgb(255 36 66 / 14%); border-color: var(--accent);
+  }
+  #guide-task[aria-expanded=true] .arrow { transform: rotate(180deg); }
+  #guide-tasks {
+    position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 5;
+    padding: 5px; background: white; border: 1px solid var(--line); border-radius: 12px;
+    overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 12px 36px rgb(16 32 52 / 15%);
+  }
+  #guide-tasks.above { top: auto; bottom: 55px; }
+  [role=option] {
+    display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+    min-height: 42px; padding: .55rem .7rem; border-radius: 8px;
+    font-size: .9rem; line-height: 1.4; cursor: pointer;
+  }
+  [role=option]:hover, [role=option].active { background: #f3f5f8; }
+  [role=option][aria-selected=true] { color: var(--accent-deep); background: #fff0f3; font-weight: 600; }
+  [role=option][aria-selected=false] svg { visibility: hidden; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .segments { display: flex; background: #f1f3f6; padding: 4px; border-radius: 12px; gap: 2px; }
+  label { position: relative; flex: 1; cursor: pointer; }
+  input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  label span {
+    display: flex; justify-content: center; align-items: center; gap: .35rem; height: 40px;
+    color: var(--muted); font-size: .9rem; font-weight: 600; border-radius: 9px; border: 1px solid transparent;
+  }
+  label:hover span { color: var(--ink); }
+  input:checked + span { background: white; color: var(--accent-deep); box-shadow: 0 1px 5px rgb(30 44 74 / 12%); }
+  .guide-builder :global(.doc-code) {
+    display: flex; align-items: center; gap: .5rem; margin: 1rem 0 0;
+    background: #0f1419; border-radius: 11px; padding-right: .7rem;
+  }
+  #guide-command {
+    white-space: normal; position: relative; min-width: 0; flex: 1;
+    padding: 1rem 0 1rem 2.4rem; font-size: .95rem; border: 0; border-radius: 11px;
+  }
+  #guide-command code :global(span) { white-space: nowrap; }
+  #guide-command::before { content: '$'; position: absolute; left: 1rem; color: #ff8797; user-select: none; }
+  .guide-builder :global(.doc-copy) {
+    position: static; flex: none; padding: .45rem .75rem;
+    background: rgb(255 255 255 / 11%); border: 0; font-size: .8rem;
+  }
+  .guide-builder :global(.doc-copy:hover) { background: var(--accent-deep); }
+  .guide-builder :global(.doc-copy.is-copied) { background: #19714f; }
+  @media (max-width: 720px) {
+    .controls { grid-template-columns: minmax(0, 1fr); }
+    label span { font-size: .85rem; gap: .2rem; }
+    label svg { width: 16px; }
+    #guide-command { font-size: .86rem; padding-left: 1.65rem; }
+    #guide-command::before { left: .65rem; }
+    .guide-builder :global(.doc-copy) { padding: .45rem .55rem; }
+  }
+</style>
