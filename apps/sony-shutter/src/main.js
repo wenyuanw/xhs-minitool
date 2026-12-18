@@ -1,5 +1,5 @@
 import './styles/app.css';
-import { parseImageExif } from './lib/exif.js';
+import { readImageExif } from './lib/exif.js';
 import { extractShutterCount } from './lib/shutter.js';
 import {
   formatCount,
@@ -16,6 +16,7 @@ const page = document.querySelector('#page');
 
 /** @type {string | null} */
 let previewUrl = null;
+let selection = 0;
 
 const fileInput = document.querySelector('#file-input');
 fileInput?.addEventListener('change', () => {
@@ -83,6 +84,7 @@ function initHome() {
  * @param {File} file
  */
 async function handleFile(file) {
+  const request = ++selection;
   setStatus('正在本地解析…');
 
   try {
@@ -91,8 +93,8 @@ async function handleFile(file) {
       return;
     }
 
-    const buffer = await file.arrayBuffer();
-    const exif = parseImageExif(buffer);
+    const exif = await readImageExif(file);
+    if (request !== selection) return;
     const shutter = extractShutterCount(exif);
 
     if (!exif.model && !exif.makerNoteAbs) {
@@ -117,6 +119,7 @@ async function handleFile(file) {
 
     setStatus('');
   } catch (err) {
+    if (request !== selection) return;
     console.error(err);
     setStatus('解析失败，请换一张原图重试。');
   }
@@ -187,6 +190,7 @@ function showResultView(data) {
       <header class="result-nav">
         <p class="result-nav__title">查询结果</p>
       </header>
+      <p class="status" id="status" role="status" hidden></p>
 
       <div class="report-hero">
         <div class="report-hero__col report-hero__col--count">
@@ -242,6 +246,7 @@ function showResultView(data) {
 }
 
 function goHome() {
+  selection++;
   revokePreview();
   initHome();
   window.scrollTo(0, 0);
@@ -252,10 +257,10 @@ function goHome() {
  */
 function escapeHtml(s) {
   return String(s)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /**

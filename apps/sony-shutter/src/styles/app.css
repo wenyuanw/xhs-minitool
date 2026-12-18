@@ -16,28 +16,38 @@
 
   --page-pad: 24px;
   --page-pad-top: 8px;
-  --chrome-top: 68px;
+  --chrome-top: 76px;
   --section-gap: 40px;
   --rule: 1px;
 
   --sat: 0px;
-  --sat: constant(safe-area-inset-top, 0px);
-  --sat: env(safe-area-inset-top, 0px);
   --sab: 0px;
-  --sab: constant(safe-area-inset-bottom, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
   --sal: 0px;
-  --sal: constant(safe-area-inset-left, 0px);
-  --sal: env(safe-area-inset-left, 0px);
   --sar: 0px;
-  --sar: constant(safe-area-inset-right, 0px);
-  --sar: env(safe-area-inset-right, 0px);
 
   --font-body: 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
   --font-num: 'Helvetica Neue', 'PingFang SC', ui-monospace, monospace;
   --font-display: 'DIN Condensed', 'Avenir Next Condensed', 'DIN Alternate', 'Avenir Next', 'SF Pro Display', 'Helvetica Neue', 'PingFang SC', sans-serif;
 
   color-scheme: light;
+}
+
+@supports (padding: constant(safe-area-inset-top)) {
+  :root {
+    --sat: constant(safe-area-inset-top);
+    --sab: constant(safe-area-inset-bottom);
+    --sal: constant(safe-area-inset-left);
+    --sar: constant(safe-area-inset-right);
+  }
+}
+
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --sat: env(safe-area-inset-top);
+    --sab: env(safe-area-inset-bottom);
+    --sal: env(safe-area-inset-left);
+    --sar: env(safe-area-inset-right);
+  }
 }
 
 *,
@@ -70,11 +80,17 @@ body {
   padding-bottom: calc(48px + var(--sab));
 }
 
+:root { --safe-top: var(--chrome-top); }
+@supports (padding: max(1px, 2px)) {
+  :root { --safe-top: max(var(--sat), var(--chrome-top)); }
+}
+
 .page {
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
   min-height: 100dvh;
-  padding-top: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top));
+  padding-top: calc(var(--safe-top) + var(--page-pad-top));
 }
 
 /* ── 模块：靠顶部分隔线区分，不用卡片 ── */

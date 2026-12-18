@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { decipherSony, extractSonyShutterCount } = await import(
   pathToFileURL(join(root, 'src/lib/sony.js')).href
 );
-const { parseImageExif } = await import(pathToFileURL(join(root, 'src/lib/exif.js')).href);
+const { parseImageExif, readImageExif } = await import(pathToFileURL(join(root, 'src/lib/exif.js')).href);
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -56,6 +56,16 @@ function assert(cond, msg) {
 
   const result = extractSonyShutterCount(exif);
   assert(result.shutterCount === shutterPlain, `count=${result.shutterCount}`);
+
+  const photo = new Blob([jpeg, new Uint8Array(4 * 1024 * 1024)], { type: 'image/jpeg' });
+  const quick = await readImageExif(photo);
+  assert(quick.bytes.length === 128 * 1024, 'unexpected full JPEG allocation');
+  assert(extractSonyShutterCount(quick).shutterCount === shutterPlain, 'prefix count');
+  // Each synthetic APP2 segment starts with a marker and a length including the two length bytes.
+  const app2 = new Uint8Array(65536);
+  app2.set([0xff, 0xe2, 0xff, 0xfe]);
+  const delayed = new Blob([jpeg.slice(0, 2), app2, app2, jpeg.slice(2)], { type: 'image/jpeg' });
+  assert(extractSonyShutterCount(await readImageExif(delayed)).shutterCount === shutterPlain, 'delayed EXIF');
 }
 
 console.log('selfcheck ok');

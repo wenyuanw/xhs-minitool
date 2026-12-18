@@ -13,6 +13,31 @@ const TYPE_SIZE = {
   10: 8,
 };
 
+function readBytes(blob) {
+  if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(new Error('读取已取消'));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+export async function readImageExif(file) {
+  // A JPEG APP1 segment is at most 64 KiB. Only use the prefix if the whole
+  // segment is present. RAW files and delayed EXIF may need arbitrary offsets.
+  const prefixSize = 128 * 1024;
+  if (file.size > prefixSize && (file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name))) {
+    const prefix = await readBytes(file.slice(0, prefixSize));
+    const bytes = new Uint8Array(prefix);
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && findJpegExif(bytes)) {
+      return parseImageExif(prefix);
+    }
+  }
+  return parseImageExif(await readBytes(file));
+}
+
 /**
  * @param {ArrayBuffer} buffer
  */
