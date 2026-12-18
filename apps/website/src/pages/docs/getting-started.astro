@@ -13,7 +13,7 @@ import AgentPrompt from '../../components/AgentPrompt.astro';
     小红书小工具可以理解成：一个放在小红书 App 里运行的<strong>离线小网页</strong>。你写好页面、打成
     zip 包，再上传到创作服务平台，就能让用户在小红书里打开使用。
   </p>
-  <p>XHS MiniTool 帮你把「创建项目 → 本地开发 → 打包上传」这条链路串起来，不用从零搭环境。</p>
+  <p>可以按下面的步骤在本地开发，也可以<a href="/docs/agent-management/">让 Agent 管理小工具</a>，在手机上扫码预览，确认后由 Agent 送审。</p>
 
   <AgentPrompt />
 
@@ -21,17 +21,18 @@ import AgentPrompt from '../../components/AgentPrompt.astro';
   <ul>
     <li>一台能运行命令行的电脑（macOS / Windows / Linux 都可以）</li>
     <li>
-      安装 <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js</a>（建议 18.17 或更高版本）
+      安装 <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js</a>（18.17 或更高版本）
     </li>
+    <li>打包与校验需要 Python 3、zip、zipinfo 和 unzip。官方 CLI 的 npm 包要求 Node.js 20+，使用 Git 安装官方 Skill 时请准备 Git 与 Node.js 22.20.0+。</li>
     <li>包管理器任选其一：<code>pnpm</code>、<code>npm</code> 或 <code>yarn</code>（下文以 pnpm 为例）</li>
   </ul>
 
   <h2>第一步：创建项目</h2>
   <p>在你想放项目的文件夹里，打开终端，运行：</p>
-  <pre><code>npx create-xhs-minitool</code></pre>
+  <pre><code>npx create-xhs-minitool@latest</code></pre>
   <p>按提示输入<strong>文件夹名称</strong>（例如 <code>my-tool</code>）即可。其余文案会自动填好默认值。</p>
   <p>想跳过提问、直接创建，也可以这样写：</p>
-  <pre><code>npx create-xhs-minitool my-tool</code></pre>
+  <pre><code>npx create-xhs-minitool@latest my-tool</code></pre>
   <p>创建完成后，你会得到一个完整项目，里面已经带了一个能跑起来的示例页面。</p>
 
   <h2>第二步：安装依赖并预览</h2>

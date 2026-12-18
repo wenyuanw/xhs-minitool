@@ -1,78 +1,63 @@
 ---
 import DocsLayout from '../../layouts/DocsLayout.astro';
+const guide = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide';
 ---
 
-<DocsLayout
-  slug="container-limits"
-  title="容器约束"
-  description="小红书小工具能做什么、不能做什么，开发前先看这一页。"
->
+<DocsLayout slug="container-limits" title="容器约束" description="六项创服重点能力、平台接口版本、权限、Worker 与离线 H5 的边界。">
   <h1>容器约束</h1>
-  <p>
-    小红书小工具不是普通网站，它运行在一个<strong>受限制的 App 内置浏览器</strong>里。可以把它理解成：一个必须<strong>完全离线、所有文件都打包在 zip 里</strong>的手机网页。
-  </p>
-  <p>设计功能前，先确认你的核心流程在「不能联网」的前提下是否还能跑通。</p>
-  <p>以下内容于 2026-09-16 对照 <a href="https://miniapp-sandbox.xiaohongshu.com/minitool/doc" target="_blank" rel="noopener">官方开发者文档与能力清单</a> 更新。容器另外提供保存图片、发笔记和本地缓存的端 API。</p>
+  <p>小工具以离线 H5 包运行。页面不能直接访问外网，但能按条件使用小红书提供的服务。以下内容于 2026-12-18 对照<a href={guide}>官方开发者文档</a>更新，具体以当前账号开放范围和目标客户端为准。</p>
+  <p><strong>上传前核对权限。</strong>按<a href={guide + '/docs/notice-permission-check'}>平台通知</a>，12 月 22 日起，未在上传时勾选的权限会被拦截。已上线作品也要检查相机、麦克风、头像昵称等实际使用的权限。</p>
 
-  <h2>必须遵守的规则</h2>
+  <h2>创服重点开放的六项能力</h2>
+  <h3>付费功能</h3>
+  <p>在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>确认资格、选择模式并定价。按<a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">小工具服务协议第六章</a>，免费和付费模式选定后不能互换。公开 JS API 未提供下单、查单或校验购买权益的方法。9.53.3+ 的<a href={guide + '/docs/platform-api-reward'}>赞赏</a>和<a href={guide + '/docs/platform-api-close-retention'}>赞赏挽留</a>为独立内测能力，回调不能用于解锁付费内容。</p>
+
+  <h3><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a> · 9.51+ 内测</h3>
+  <p>同一用户可以跨设备恢复本工具的存档和草稿。通过 <code>addCloudStorage</code>、<code>queryCloudStorage</code>、<code>updateCloudStorage</code> 和 <code>removeCloudStorage</code> 管理记录。每批最多 100 条，每条 <code>content</code> 是最多 64 KiB 的对象。更新会整行覆盖，写入要逐项检查结果，遇到 <code>UNKNOWN</code> 先查询再决定如何处理。</p>
+
+  <h3><a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a> · 9.51+ 内测</h3>
+  <p>游戏结算时用 <code>submitScore</code> 提交成绩，上传时勾选<strong>用户头像昵称授权</strong>。<code>getRankList</code> 读取前 100 名，<code>getMyRank</code> 先看状态再展示名次。未授权时隐藏入口，榜单尚未就绪时稍后重试。</p>
+
+  <h3><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a> · 需 appId 加白</h3>
+  <p>使用 <code>window.xhs.AI.createModel</code> 创建模型，<code>generateText</code> 一次返回整段文本。使用 <code>DeepSeek-V4.1-Flash-1017</code> 等当前可用模型。自行裁剪对话并处理限额、内容拦截和空回复。不要嵌入 API 密钥。内测 AI 作品目前无法通过第三方 Agent 上传。</p>
+
+  <h3><a href={guide + '/docs/platform-api-share'}>分享</a> · 9.53+ 全屏容器</h3>
+  <p>用 <code>share</code> 分享工具卡片或指定图片。指定的 <code>image_resource</code> 仅用于站内私信，站外使用页面截图海报。每人每工具每天最多拉起 10 次，回调无法证明对方已收到。</p>
+
+  <h3><a href={guide + '/docs/platform-api-post-note'}>发布笔记</a></h3>
+  <p><code>postNote</code> 需要至少一种媒体。标题最多 20 字，正文最多 1000 字，图片最多 18 张。视频用 <code>video_resources</code>，实况用 <code>live_photo_resources</code>。实况与 <code>pageType</code> 要求 9.43+。用户仍可编辑或取消，提交后还需审核。</p>
+
+  <h2>接入平台 API</h2>
+  <p>新版脚手架在 <code>src/lib/minitool.js</code> 提供版本判断、一次性 Promise 调用和 AI 文本生成。以下示例放在 <code>src/main.js</code>，由全屏容器中的分享按钮触发。</p>
+  <pre><code>{`import { callMiniTool } from './lib/minitool.js';
+
+async function shareCard(status) {
+  try {
+    await callMiniTool('share', { type: 'card' });
+    status.textContent = '分享结果以小红书为准';
+  } catch (error) {
+    status.textContent = error.errMsg || error.message || '暂时无法分享';
+  }
+}`}</code></pre>
+  <p>开发时运行 <code>pnpm guide featured</code> 查阅重点专题。未指定最低版本的接口仍需检查方法和实际返回。普通浏览器缺少 SDK 时展示预览或提示。详见<a href={guide + '/docs/platform-api-list'}>接口清单</a>。</p>
+
+  <h2>本地存储与历史数据</h2>
+  <p><a href={guide + '/docs/platform-api-version'}>客户端版本</a>优先读取启动参数 <code>miniToolEnv.buildVersion</code>，无效时尝试 <code>getLaunchOptions</code>。去掉末三位编译号，如 9462004 对应 9.46.2。</p>
+  <p>9.46.0+ 的<a href={guide + '/docs/platform-api-storage'}>本地 Storage</a> 用 JSON 字符串读写，单 key 1 MB，总量 10 MB。读取先区分空字符串、null 和调用失败。<code>getStorageInfo</code> 按字节返回 usedBytes 和 limitBytes。浏览器存储仅用于明确低版本的必要兼容或历史数据迁移。版本未知、缺 SDK 或保存失败时保留内存并提示，避免覆盖旧记录。</p>
+  <p>9.49+ 可使用<a href={guide + '/docs/platform-api-file-system'}>文件系统</a>在本工具的 userDataPath 中保存二进制或分片数据。临时文件不能当作永久存档。</p>
+
+  <h2>媒体与设备</h2>
   <ul>
-    <li>
-      <strong>只有一个入口</strong>：<code>index.html</code>。小红书从这里打开你的小工具。
-    </li>
-    <li>
-      <strong>所有资源都要打进 zip</strong>：图片、样式、脚本等，用相对路径互相引用，不能依赖在线 CDN。
-    </li>
-    <li>
-      <strong>脚本要写在单独的 .js 文件里</strong>，用 <code>&lt;script src="..."&gt;</code>
-      引入。不要写内联脚本、不要在 HTML 标签上直接写 <code>onclick</code> 这类代码。
-    </li>
-    <li>
-      <strong>允许的文件类型有限</strong>：html、css、js、常见图片、字体、json 等。别的格式可能被拒绝。
-    </li>
-    <li><strong>不支持</strong> Service Worker、PWA、后台联网更新这类能力。</li>
-    <li><strong>兼容基线</strong>：Android 8.1 / Chrome 61、ES2017，iOS 最低 18.4。新语法需转译，新 Web API 和现代 CSS 需检测或降级。</li>
+    <li>用户授权后可使用摄像头和麦克风，文件选择限图片与视频。<a href={guide + '/docs/platform-api-save-media'}>saveMediaToPhotosAlbum</a> 可混合保存图片、视频和实况，实况需 9.56+。使用本工具 xhsfile 引用或 Data URI，逐项检查 results 中的 errCode。单图仍可用 9.42+ 的 saveImageToPhotosAlbum。</li>
+    <li>9.49+ 可用 <code>interactionOpenApi</code> 唤起评论编辑器，<code>getLocation</code> 单次定位，<code>getWindowInfo</code> 获取窗口与安全区。9.55+ 新容器优先避让可见胶囊。</li>
+    <li>9.50+ 支持短振动、长振动和陀螺仪。9.55+ 支持 <code>setKeepScreenOn</code>，持续交互结束后撤销常亮。</li>
   </ul>
 
-  <h2>通常做不到的事</h2>
-  <p>下面这些在容器里基本不可用，设计时请提前避开：</p>
+  <h2>网页和资源边界</h2>
   <ul>
-    <li>访问你自己的服务器 API（需要联网拉数据）</li>
-    <li>打开外部网页、嵌入 iframe</li>
-    <li>通过浏览器下载任意文件、唤起通用系统分享；保存图片和发笔记请用下方官方端 API</li>
-    <li>使用 WebAssembly、Web Worker 等高级能力</li>
-    <li>实时聊天、多人协作等需要持续联网的功能</li>
+    <li>系统要求 Android 10+、iOS 18.4+。Android 产物仍需兼容 ES2017 与 Chrome / WebView 61。新 API 和现代 CSS 单独检测并回退。</li>
+    <li>根目录只有一个 index.html，经典脚本必须外置，禁止内联事件。完整上传素材，9.53.3+ 的<a href={guide + '/docs/capability-asset-optimization'}>静态资源优化</a>可能按需取回 assets/ 下的独立文件，断网时要有占位或重试。</li>
+    <li>9.53+ 支持每页一个<a href={guide + '/docs/capability-worker'}>包内经典 Dedicated Worker</a>。连续隐藏 30 秒会被回收，恢复后重建任务。禁用模块和临时入口、子 Worker、SharedWorker、Service Worker、SharedArrayBuffer。</li>
+    <li>网页不能使用 fetch、XHR、外部 CDN、WebSocket、WebRTC、WASM、动态代码、iframe、浏览器下载、站外跳转、Web 定位或 Web Wake Lock。详见<a href={guide + '/docs/unavailable-capabilities'}>不可用能力</a>。</li>
   </ul>
-  <p>如果某个功能只是「锦上添花」，可以砍掉；如果它是产品核心，就需要换成本地能完成的方案。</p>
-
-  <h2>本地可以用的能力</h2>
-  <p>下面这些在离线容器里通常没问题，适合大多数小工具：</p>
-  <ul>
-    <li>页面展示、按钮交互、表单输入</li>
-    <li>使用符合客户端版本要求的 Storage API 保存业务数据</li>
-    <li>Canvas 绘图、简单动画</li>
-    <li>读取 zip 包内受支持的图片、字体等资源；选择图片／视频</li>
-  </ul>
-
-  <h2>保存图片与发笔记</h2>
-  <p>容器自动注入 <code>window.xhs.miniTool</code>，无需引入 SDK 脚本。调用前检查对象和方法是否存在；普通浏览器预览可能没有这些能力。</p>
-  <ul>
-    <li><code>saveImageToPhotosAlbum</code>：用户点击后保存图片到相册，处理拒绝授权等失败状态。</li>
-    <li><code>writeTempFile</code>：把 base64 写成临时文件，得到供保存／发布使用的路径。大图建议先转换；临时路径不要长期保存。</li>
-    <li><code>postNote</code>：带入标题、正文与媒体，唤起笔记发布页，用户可编辑或取消。成功回调不代表审核通过，也不能承诺断网发布。</li>
-  </ul>
-  <p>媒体参数只接受 base64 data URI 或本地文件路径，不接受网络地址；用于页面预览的 blob URL 不能直接作为端 API 的文件路径。<code>postNote</code> 至少需要一种媒体，标题最多 20 字、正文最多 1000 字、图片最多 18 张；<code>pageType</code> 与实况照片要求 9.43+。</p>
-
-  <h2>Storage 本地缓存</h2>
-  <p>客户端 <strong>9.46.0+</strong> 推荐使用 <code>setStorage</code>、<code>getStorage</code>、<code>getStorageInfo</code>、<code>removeStorage</code>、<code>clearStorage</code>。单个 key 最大 1 MB，整个工具最大 10 MB；<code>encrypt</code> 默认 false，读写须保持一致。</p>
-  <p>版本从启动参数的 <code>miniToolEnv.buildVersion</code> 获取，必要时调用 <code>getLaunchOptions</code>。判断时去掉最后 3 位编译序号，例如 9462004 对应 9.46.2；版本缺失按不支持处理，并检查具体方法是否存在。</p>
-  <p>低版本或版本未知时，才按需降级到 <code>localStorage</code> / <code>IndexedDB</code> 等浏览器存储。容器不保证它们可用或持久，读写都要处理异常和数据丢失。升级后的数据迁移与一致性由开发者维护，不能假设平台自动迁移。</p>
-  <p>端 API 不传回调时返回 Promise；传入 success / fail / complete 任一回调则返回 undefined。两种调用方式择一，并为失败提供反馈。参数细节见 <a href="https://miniapp-sandbox.xiaohongshu.com/minitool/doc#s3" target="_blank" rel="noopener">官方端 API 文档</a>。</p>
-
-  <h2>怎么判断「能不能做」</h2>
-  <ol>
-    <li>断网后，本地创作／计算流程还能完成吗？发笔记等 App 流程需单独验证。</li>
-    <li>所有素材和代码都在 zip 里吗？</li>
-    <li>有没有依赖登录、实时数据、外部链接？</li>
-  </ol>
-  <p>三个问题都能答「是 / 没有」，一般就可以开始做。拿不准时，先看 <a href="/docs/official-resources/">官方资源</a> 里的能力清单。</p>
 </DocsLayout>

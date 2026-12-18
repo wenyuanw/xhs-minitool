@@ -17,7 +17,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <pre><code>pnpm build</code></pre>
   <p>这条命令会自动完成这些事：</p>
   <ol>
-    <li>把你的代码编译成小红书容器能加载的单个 JS 文件</li>
+    <li>把你的代码编译为包内经典脚本，并保留静态首屏</li>
     <li>整理 HTML、CSS、图片等资源，改成相对路径引用</li>
     <li>去掉平台不允许的文件类型</li>
     <li>打成 zip，并确保解压后第一层就是 <code>index.html</code></li>
@@ -47,9 +47,18 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <p>脚手架会自动按正确方式打包，一般不用你手动打 zip。如果你要手动操作，正确命令是：</p>
   <pre><code>cd xhs-tool && zip -r ../my-tool-xhs-tool.zip . -x '*.DS_Store'</code></pre>
 
+  <h2>检查上传限制</h2>
+  <p>ZIP 必须非空，压缩包最多 10 MiB，解压后最多 30 MiB，最多 2000 个条目。建议控制在 2 MiB 内。入口 JS、CSS 和关键小图放在根目录的 <code>assets/</code> 之外，其余按需优化的素材仍须完整打包。</p>
+  <p>官方 CLI 开放上传预检时，可对同一份压缩包执行本地预检。下面的命令不会上传。</p>
+  <pre><code>redminitool upload --file ./my-tool-xhs-tool.zip --type pkg --dry-run --json</code></pre>
+  <p>如果命令未开放或返回 <code>CAPABILITY_DISABLED</code>，可以使用脚手架的本地 ZIP 审计。官方 CLI 0.2.2 实测有此限制。</p>
+  <pre><code>python3 .agents/skills/minitool-zip-builder/scripts/audit_artifact.py ./my-tool-xhs-tool.zip</code></pre>
+  <p>检查创服权限勾选，并用同一份 ZIP 在模拟器和 Android、iOS 真机测试授权、取消、断网和恢复。</p>
+
   <h2>上传到哪里</h2>
+  <p>选择<a href="/docs/agent-management/">Agent 托管</a>时，按创服当次口令接入 <code>redapp-cli</code>，让 Agent 上传并生成手机预览码。上面的 <code>redminitool</code> 预检结果只适用于开发工具。</p>
   <p>
-    打开
+    手动上传时打开
     <a href="https://creator.xiaohongshu.com/new/red-app" target="_blank" rel="noopener"
       >创作服务平台 · 小工具</a
     >，按页面提示上传 zip，即可在平台里预览效果。

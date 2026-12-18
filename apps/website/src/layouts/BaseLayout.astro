@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import { version } from '../../package.json';
 
 const { title = 'XHS MiniTool', description = '一键创建小红书小工具项目，本地开发并打包成可上传到创作服务平台的 zip。' } = Astro.props;
 const pageTitle = title === 'XHS MiniTool' ? title : `${title} · XHS MiniTool`;
@@ -14,6 +15,7 @@ const pageTitle = title === 'XHS MiniTool' ? title : `${title} · XHS MiniTool`;
     <meta name="description" content={description} />
     <meta name="theme-color" content="#FF2442" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="describedby" href="/llms.txt" type="text/plain" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -56,8 +58,9 @@ const pageTitle = title === 'XHS MiniTool' ? title : `${title} · XHS MiniTool`;
     </header>
     <slot />
     <footer class="site-footer">
-      <p>小红书小工具脚手架 · 一条命令创建，打包即可上传 · <code>npx create-xhs-minitool</code></p>
+      <p>小红书小工具脚手架 v{version} · <code>npx create-xhs-minitool@latest</code></p>
       <p class="footer-links">
+        <a href="/llms.txt">llms.txt</a>
         <a href="https://github.com/wenyuanw/xhs-minitool" target="_blank" rel="noopener">
           <Icon name="github" />
           <span>GitHub</span>

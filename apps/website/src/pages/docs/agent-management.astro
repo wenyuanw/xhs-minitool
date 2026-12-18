@@ -1,0 +1,121 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import AgentPrompt from '../../components/AgentPrompt.astro';
+
+const examples = [
+  {
+    label: '核对安装',
+    text: '请核对刚才创服口令的执行结果。分别列出 minitool-zip-builder 和 redapp-cli 的实际路径、当前会话能否调用，以及 CLI 版本检查结果。只检查已有结果，不安装、不登录、不上传。',
+  },
+  {
+    label: '连接账号',
+    text: '我同意连接小红书账号。请用 redapp-cli 发起登录，展示授权二维码和授权码。若已有有效登录，直接核对账号即可。这次不上传、预览或送审。',
+  },
+  {
+    label: '手机预览',
+    text: '请在当前小工具里实现【例如，增加一个 25 分钟专注计时器】。完成后构建和校验，告诉我 ZIP 路径及检查结果。通过后，允许上传本次代码包用于手机预览。请展示预览二维码，先不要送审或修改线上资料。',
+  },
+  {
+    label: '查询进度',
+    text: '请只查询【小工具名称或 appId】的审核进度，列出版本、审核状态和发布状态。如有驳回，请解释原因并给出修改建议。不要修改或重新提交。',
+  },
+];
+---
+
+<DocsLayout slug="agent-management" title="Agent 托管" description="从小红书创作服务平台获取开发口令，连接账号，让 Agent 上传小工具、生成手机预览码、提交审核并查询进度。">
+  <h1>让 Agent 管理小工具</h1>
+  <p>你描述需求、用手机验收效果、确认提审资料。Agent 可以完成开发和打包，按你的授权上传、生成预览码、提交审核并查询进度。</p>
+  <p class="notice">如果小工具调用了<a href="https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime">内测中的 AI 接口</a>，目前还不能通过第三方 Agent 上传。仍可让 Agent <a href="/docs/packaging/">在本地打包</a>，再到创作服务平台操作。</p>
+
+  <ol class="steps">
+    <li>
+      <h2>复制开发口令</h2>
+      <p>登录创作服务平台，进入 <strong>Builder Hub → 小工具 → 用 Agent 创作</strong>。勾选「让 Agent 帮我管理小工具」，点击「复制开发口令」，把完整内容发给打开了项目的 Agent。</p>
+      <a class="btn btn-primary" href="https://creator.xiaohongshu.com/new/red-app" target="_blank" rel="noopener">前往创作服务平台 <span aria-hidden="true">↗</span></a>
+      <details>
+        <summary>怎样确认两个 Skill 都装好了？</summary>
+        <p><code>minitool-zip-builder</code> 负责校验、修复和打包，<code>redapp-cli</code> 负责账号和作品管理。用创服当次口令指定的版本和下载地址。项目内的同名打包 Skill 可能是另一个版本。</p>
+        <p>请 Agent 报告两个 Skill 的安装路径、当前会话能否加载，以及管理 CLI 的版本检查结果。如果提示重启或新建会话，完成后再核对一次。</p>
+        <p>按当前管理口令，<code>ensure-cli.mjs</code> 返回的 <code>CLI_VERSION_JSON.status</code> 应为 <code>current</code>、<code>installed</code> 或 <code>updated</code>。检查失败时先处理具体错误。<a href="https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup">通用开发接入</a>里的 <code>redminitool setup</code> 只配置开发环境。</p>
+      </details>
+    </li>
+    <li>
+      <h2>扫码连接小红书账号</h2>
+      <p>安装验证成功后，Agent 会询问是否登录。同意后用小红书 App 扫描<strong>授权二维码</strong>，输入 Agent 提供的授权码，核对账号并确认。无法显示二维码时，按提示在手机上打开本次授权链接。</p>
+      <p>只想在本地写代码或打包，可以跳过登录。无需把密码或 Cookie 发给 Agent。</p>
+    </li>
+    <li>
+      <h2>描述需求，用手机预览</h2>
+      <p>说清楚要新建还是修改哪个小工具。开发完成后，先看校验摘要和 ZIP 路径。允许上传代码包用于预览后，用小红书 App 扫描<strong>预览二维码</strong>，检查首屏、主要操作和权限提示。</p>
+      <p>有问题就把具体操作和现象告诉 Agent。修改后重新扫码体验最新版本。只想看效果，可以在这一步结束。</p>
+    </li>
+    <li>
+      <h2>核对资料，确认送审</h2>
+      <p>核对账号、作品、版本、名称、简介、图标、封面、类目和权限。确认无误后，明确回复「本次预览通过，资料已核对，可以送审」。如果内容或提交目标有变，请重新预览。</p>
+      <p>让 Agent 返回小工具 ID、版本和审核状态。显示「已送审」后还要等待平台审核，审核通过后自动发布。可以继续让 Agent 查询进度和驳回原因。</p>
+      <details>
+        <summary>送审前要准备哪些材料？</summary>
+        <p>按当前管理 Skill 的检查规则，名称和一句话简介各不超过 14 个字符。图标用 1:1 的正方形图片，最多 5 MiB。封面用 3:4 的竖图，最多 10 MiB。两种图片均可用 JPG 或 PNG。</p>
+        <p>更新已有作品时，核对小工具 ID 和新版本号。请 Agent 根据实际功能选择类目和权限，尤其注意相机、麦克风、头像昵称等<a href="https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check">需要在上传时勾选的权限</a>。最终以当次创服要求为准。</p>
+      </details>
+    </li>
+  </ol>
+
+  <AgentPrompt title="可以这样告诉 Agent" description="先从创服复制完整开发口令。以下示例用于后续对话，替换【】里的内容后再发送。" examples={examples} />
+</DocsLayout>
+
+<style>
+  .notice {
+    background: #fff3f3;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: .9rem 1.1rem;
+    font-size: .94rem;
+  }
+  .steps {
+    margin: 2rem 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    overflow-wrap: anywhere;
+  }
+  .steps > li {
+    position: relative;
+    padding: 0 0 1.6rem 2.95rem;
+    counter-increment: step;
+  }
+  .steps > li:last-child { padding-bottom: 0; }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    color: #fff;
+    background: var(--accent-deep);
+    font: 600 1rem var(--font-body);
+    border-radius: 50%;
+  }
+  .steps > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: 2.5rem auto .45rem 1rem;
+    border-left: 1px solid var(--line);
+  }
+  .steps h2 { margin: 0; font-size: 1.25rem; line-height: 2rem; }
+  .steps p { margin: .5rem 0 0; }
+  .steps a.btn {
+    margin: 1rem 0 .35rem;
+    padding: .6rem 1.15rem;
+    gap: .55rem;
+    background: var(--accent-deep);
+    color: #fff;
+    text-decoration: none;
+  }
+  .steps a.btn:hover { background: #bb1129; }
+  details { margin-top: .8rem; font-size: .95rem; }
+  summary { cursor: pointer; font-weight: 600; }
+</style>
