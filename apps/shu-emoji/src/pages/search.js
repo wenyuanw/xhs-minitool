@@ -8,7 +8,7 @@ import { icon } from '../components/icons.js';
 export async function renderSearch(root, { query }) {
   const q = query?.q || '';
   const result = search(q);
-  if (q) await pushSearchHistory(q);
+  if (q) pushSearchHistory(q);
 
   root.innerHTML = `
     <div class="top-bar">

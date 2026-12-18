@@ -1,141 +1,86 @@
+import { openSnapshot } from '../../../../shared/mini-storage.js';
 import { showToast } from '../components/toast.js';
+import { legacyDatabase, tables } from './legacy.js';
 
-const DB_NAME = 'shu-emoji-db';
-const DB_VERSION = 1;
-
-const STORES = {
-  favorites: 'favorites',
-  recent: 'recent',
-  searchHistory: 'searchHistory',
-};
-
-let dbPromise = null;
-const sessionStores = new Map();
-
-// Embedded browsers may block IndexedDB. Keep the UI usable without persisting elsewhere.
-function sessionStore(name) {
-  if (!sessionStores.has(name)) sessionStores.set(name, new Map());
-  const rows = sessionStores.get(name);
-  return {
-    getAll: () => Array.from(rows.values()),
-    get: (id) => rows.get(id),
-    put: (item) => rows.set(name === STORES.searchHistory ? item.query : item.emoji, item),
-    delete: (id) => rows.delete(id),
-  };
-}
-
-function openDb() {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORES.favorites)) {
-        db.createObjectStore(STORES.favorites, { keyPath: 'emoji' });
+function validate(data) {
+  if (data?.version !== 1) throw new Error('无法识别的记录版本');
+  for (const [name, [key, time]] of Object.entries(tables)) {
+    const rows = data[name];
+    const ids = new Set();
+    if (!Array.isArray(rows)) throw new Error('记录不完整');
+    for (const row of rows) {
+      const id = row?.[key];
+      if (typeof id !== 'string' || !id.trim() || ids.has(id) ||
+          (key === 'emoji' && /[<>&"']/.test(id)) ||
+          !Number.isSafeInteger(row[time]) || row[time] < 0) {
+        throw new Error('记录格式错误');
       }
-      if (!db.objectStoreNames.contains(STORES.recent)) {
-        db.createObjectStore(STORES.recent, { keyPath: 'emoji' });
-      }
-      if (!db.objectStoreNames.contains(STORES.searchHistory)) {
-        db.createObjectStore(STORES.searchHistory, { keyPath: 'query' });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  }).catch(() => {
-    showToast('存储不可用，收藏与记录仅在本次打开时有效', 3500);
-    return null;
+      ids.add(id);
+    }
+    rows.sort((a, b) => b[time] - a[time]);
+  }
+  return data;
+}
+
+let store;
+
+export async function loadRecords(env = window) {
+  store = await openSnapshot({
+    env, key: 'shu-emoji-v1', validate, legacy: legacyDatabase(env),
+    initial: { version: 1, favorites: [], recent: [], searchHistory: [] },
   });
-  return dbPromise;
+  return store.reason;
 }
 
-function txDone(tx) {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
-  });
+export function storageHint() {
+  if (store.mode === 'memory') return '当前收藏仅本次有效';
+  return store.reason || '保存在当前设备';
 }
 
-async function withStore(storeName, mode, fn) {
-  const db = await openDb();
-  if (!db) return fn(sessionStore(storeName));
-  const tx = db.transaction(storeName, mode);
-  const store = tx.objectStore(storeName);
-  const result = fn(store);
-  const [value] = await Promise.all([mode === 'readonly' ? requestToPromise(result) : result, txDone(tx)]);
-  return value;
+export function getFavorites() {
+  return store.value.favorites.slice();
 }
 
-function requestToPromise(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-export async function getFavorites() {
-  const rows = await withStore(STORES.favorites, 'readonly', (store) =>
-    store.getAll(),
-  );
-  return rows.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-}
-
-export async function isFavorite(emoji) {
-  const row = await withStore(STORES.favorites, 'readonly', (store) =>
-    store.get(emoji),
-  );
-  return Boolean(row);
+export function isFavorite(emoji) {
+  return store.value.favorites.some(row => row.emoji === emoji);
 }
 
 export async function toggleFavorite(emoji) {
-  const exists = await isFavorite(emoji);
-  await withStore(STORES.favorites, 'readwrite', (store) => {
-    if (exists) store.delete(emoji);
-    else store.put({ emoji, savedAt: Date.now() });
+  const favorites = store.value.favorites;
+  const index = favorites.findIndex(row => row.emoji === emoji);
+  if (index >= 0) favorites.splice(index, 1);
+  else favorites.unshift({ emoji, savedAt: Date.now() });
+  const saved = await store.save();
+  const message = index >= 0 ? '已取消收藏' : '已收藏';
+  const suffix = store.mode === 'memory' ? '，仅本次有效' : saved ? '' : '，未确认保存';
+  return { favorited: index < 0, message: message + suffix };
+}
+
+function remember(name, id) {
+  const [key, time] = tables[name];
+  const rows = store.value[name].filter(row => row[key] !== id);
+  rows.unshift({ [key]: id, [time]: Date.now() });
+  store.value[name] = rows.slice(0, 20);
+  // Opening a search or detail must not wait for a bridge write.
+  if (store.mode === 'memory') return;
+  store.save().then(saved => {
+    if (!saved) showToast('记录未确认保存，已保留在本次浏览中');
   });
-  return !exists;
 }
 
-export async function getRecent(limit = 20) {
-  const rows = await withStore(STORES.recent, 'readonly', (store) =>
-    store.getAll(),
-  );
-  return rows.sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0)).slice(0, limit);
+export function getRecent(limit = 20) {
+  return store.value.recent.slice(0, limit);
 }
 
-export async function pushRecent(emoji) {
-  const now = Date.now();
-  await withStore(STORES.recent, 'readwrite', (store) => {
-    store.put({ emoji, usedAt: now });
-  });
-  const all = await getRecent(100);
-  if (all.length > 20) {
-    const drop = all.slice(20);
-    await withStore(STORES.recent, 'readwrite', (store) => {
-      drop.forEach((item) => store.delete(item.emoji));
-    });
-  }
+export function pushRecent(emoji) {
+  remember('recent', emoji);
 }
 
-export async function getSearchHistory(limit = 8) {
-  const rows = await withStore(STORES.searchHistory, 'readonly', (store) =>
-    store.getAll(),
-  );
-  return rows.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, limit);
+export function getSearchHistory(limit = 8) {
+  return store.value.searchHistory.slice(0, limit);
 }
 
-export async function pushSearchHistory(query) {
+export function pushSearchHistory(query) {
   const q = String(query || '').trim();
-  if (!q) return;
-  await withStore(STORES.searchHistory, 'readwrite', (store) => {
-    store.put({ query: q, at: Date.now() });
-  });
-  const all = await getSearchHistory(50);
-  if (all.length > 20) {
-    const drop = all.slice(20);
-    await withStore(STORES.searchHistory, 'readwrite', (store) => {
-      drop.forEach((item) => store.delete(item.query));
-    });
-  }
+  if (q) remember('searchHistory', q);
 }

@@ -13,8 +13,10 @@ export const CATEGORY_ICONS = {
 
 export const SUGGEST_KEYWORDS = ['种草', '开心', '强调', '避坑', '真实', '高级', '清单'];
 
-const EMOJI_RE =
-  /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu;
+// Chrome 61 lacks Unicode property escapes. Match the bundled catalogue
+// longest first so a compound emoji wins over its individual parts.
+const glyphs = emojis.map(item => item.emoji).sort((a, b) => b.length - a.length);
+const EMOJI_RE = new RegExp(glyphs.map(glyph => glyph.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 
 export function getAllEmojis() {
   return emojis;

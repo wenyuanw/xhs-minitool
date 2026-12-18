@@ -9,7 +9,7 @@ export function showToast(message, ms = 1600) {
   clearTimeout(timer);
   timer = setTimeout(() => {
     el.classList.remove('show');
-    setTimeout(() => {
+    timer = setTimeout(() => {
       el.hidden = true;
     }, 250);
   }, ms);

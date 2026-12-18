@@ -31,8 +31,8 @@ export async function renderDetail(root, { emoji }) {
     return;
   }
 
-  await pushRecent(item.emoji);
-  let favorited = await isFavorite(item.emoji);
+  pushRecent(item.emoji);
+  const favorited = isFavorite(item.emoji);
   const combos = resolveRelated(item.common_combinations);
   const alts = resolveRelated(item.alternatives);
 
@@ -151,15 +151,14 @@ export async function renderDetail(root, { emoji }) {
 
   const favBtn = root.querySelector('#fav-btn');
   favBtn?.addEventListener('click', async () => {
-    favorited = await toggleFavorite(item.emoji);
-    favBtn.classList.toggle('fav-active', favorited);
-    favBtn.innerHTML = favLabel(favorited);
-    if (favorited) {
-      showHeartPop();
-      showToast('收藏成功');
-    } else {
-      showToast('已取消收藏');
-    }
+    favBtn.disabled = true;
+    const result = await toggleFavorite(item.emoji);
+    favBtn.disabled = false;
+    if (!favBtn.isConnected) return;
+    favBtn.classList.toggle('fav-active', result.favorited);
+    favBtn.innerHTML = favLabel(result.favorited);
+    if (result.favorited) showHeartPop();
+    showToast(result.message);
   });
 }
 

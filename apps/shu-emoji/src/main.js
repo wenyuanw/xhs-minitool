@@ -1,4 +1,6 @@
 import './styles/app.css';
+import { showToast } from './components/toast.js';
+import { loadRecords } from './lib/db.js';
 import { startRouter, onRoute, matchRoute } from './router.js';
 import { renderHome } from './pages/home.js';
 import { renderSearch } from './pages/search.js';
@@ -50,4 +52,7 @@ async function render(route) {
 }
 
 onRoute(render);
-startRouter();
+loadRecords().then(reason => {
+  if (reason) showToast(reason + '，新的收藏和记录仅本次有效', 3200);
+  startRouter();
+});

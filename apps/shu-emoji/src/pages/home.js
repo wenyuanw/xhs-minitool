@@ -41,11 +41,9 @@ function favCardHtml(favorites) {
 }
 
 export async function renderHome(root) {
-  const [recent, history, favorites] = await Promise.all([
-    getRecent(8),
-    getSearchHistory(6),
-    getFavorites(),
-  ]);
+  const recent = getRecent(8);
+  const history = getSearchHistory(6);
+  const favorites = getFavorites();
 
   root.innerHTML = `
     <header class="home-hero">

@@ -1,5 +1,5 @@
 import { navigate } from '../router.js';
-import { getFavorites } from '../lib/db.js';
+import { getFavorites, storageHint } from '../lib/db.js';
 import { getByEmoji } from '../lib/search.js';
 import { searchBoxHtml, bindSearchBox } from '../components/search-box.js';
 import { burstSparkles } from '../components/sparkle.js';
@@ -7,7 +7,7 @@ import { icon } from '../components/icons.js';
 import { emojiTileHtml } from '../components/emoji-tile.js';
 
 export async function renderFavorites(root) {
-  const favorites = await getFavorites();
+  const favorites = getFavorites();
   const items = favorites
     .map((f) => getByEmoji(f.emoji) || { emoji: f.emoji, name_zh: f.emoji, meaning_xhs: '', tags: [] })
     .filter(Boolean);
@@ -20,7 +20,7 @@ export async function renderFavorites(root) {
           我的收藏
           <span class="brand-spark">${icon('heartFill', { size: 14 })}</span>
         </div>
-        <p class="brand-slogan" style="margin:2px 0 0">本地保存，随时取用</p>
+        <p class="brand-slogan" style="margin:2px 0 0">${storageHint()}</p>
       </div>
     </div>
 
