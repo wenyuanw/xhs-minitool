@@ -11,6 +11,9 @@ export function defineMinitoolConfig(overrides = {}) {
   const base = defineConfig({
     base: './',
     build: {
+      target: ['es2017', 'chrome61'],
+      cssTarget: 'chrome61',
+      sourcemap: false,
       outDir: 'xhs-tool',
       emptyOutDir: true,
       assetsInlineLimit: 0,

@@ -13,3 +13,6 @@ xhs-tool/
 !/*.env.example
 apps/website/public/preview/
 *.tgz
+
+__pycache__/
+*.pyc

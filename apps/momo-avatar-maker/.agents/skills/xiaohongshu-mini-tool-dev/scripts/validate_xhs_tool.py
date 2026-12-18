@@ -20,7 +20,7 @@ ALLOWED_EXTENSIONS = {
 TEXT_EXTENSIONS = {".html", ".css", ".js", ".svg", ".json"}
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".cache"}
 EXTERNAL_URL_RE = re.compile(
-    r"(?i)(?:https?://[^\s'\"<>)}]+|//(?:[a-z0-9-]+\.)*[a-z0-9-]+[^\s'\"<>)}]*)"
+    r"(?i)(?:https?://[^\s'\"<>)}]+|(?<![:\w+/])//[a-z0-9-]+[^\s'\"<>)}]*)"
 )
 DATA_OR_BLOB_RE = re.compile(r"(?i)^(?:data|blob):")
 LINE_EVENT_RE = re.compile(r"(?i)^on[a-z]+$")
@@ -61,6 +61,8 @@ class Collector:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.findings: list[Finding] = []
+        self.workers: set[Path] = set()
+        self.worker_creators: dict[Path, int] = {}
         self._seen: set[tuple[str, str, str, int, str]] = set()
 
     def add(self, severity: str, code: str, path: Path, line: int, message: str) -> None:
@@ -85,7 +87,8 @@ def check_local_reference(
     collector: Collector,
     line: int,
     context: str,
-) -> None:
+    base: Path | None = None,
+) -> Path | None:
     parsed = urlsplit(value)
     if parsed.scheme:
         collector.add(
@@ -112,7 +115,7 @@ def check_local_reference(
         )
         return
 
-    target = (source.parent / unquote(parsed.path)).resolve()
+    target = ((base or source.parent) / unquote(parsed.path)).resolve()
     try:
         target.relative_to(collector.root.resolve())
     except ValueError:
@@ -127,6 +130,8 @@ def check_local_reference(
             "ERROR", "MISSING_LOCAL_RESOURCE", source, line,
             f"本地资源不存在：{value}",
         )
+        return None
+    return target
 
 
 def scan_css_references(
@@ -152,10 +157,8 @@ def scan_css_references(
         if not value or value.startswith("#"):
             continue
         if DATA_OR_BLOB_RE.match(value):
-            collector.add(
-                "WARNING", "CSS_DATA_BLOB_VERSION", path, line,
-                "data:/blob: 图片存在 9.37 之前版本兼容性；确认是否需要 Canvas 替代方案。",
-            )
+            if value.lower().startswith("data:") and not value.lower().startswith("data:image/"):
+                collector.add("ERROR", "CSS_DATA_TYPE", path, line, "仅图片可使用内嵌 data: 资源。")
             continue
         check_local_reference(value, path, collector, line, "CSS url()")
 
@@ -242,6 +245,8 @@ class XHSHtmlParser(HTMLParser):
 
         if tag == "script":
             src = amap.get("src", "").strip()
+            if amap.get("type", "").strip().lower() == "module":
+                self.collector.add("ERROR", "MODULE_SCRIPT", self.path, line, "最终入口应使用包内经典脚本。")
             self.script_stack.append(ScriptContext(line, bool(src), []))
             if src:
                 self._check_resource_url(src, tag, "src", line)
@@ -349,12 +354,8 @@ class XHSHtmlParser(HTMLParser):
         if attr in {"action", "formaction"}:
             return
         if DATA_OR_BLOB_RE.match(value):
-            if tag in {"img", "source"} and attr in {"src", "srcset"}:
-                self.collector.add(
-                    "WARNING", "IMAGE_DATA_BLOB_VERSION", self.path, line,
-                    "data:/blob: 图片自 9.37 起支持；决定是否需要旧版 Canvas 兼容方案。",
-                )
-            else:
+            if not (tag in {"img", "source"} and attr in {"src", "srcset"}
+                    and low.startswith(("data:image/", "blob:"))):
                 self.collector.add(
                     "ERROR", "DISALLOWED_DATA_BLOB", self.path, line,
                     f"{tag} 的 {attr} 不允许使用 data:/blob: 资源。",
@@ -391,10 +392,18 @@ CODE_PATTERNS: list[tuple[str, str, str, re.Pattern[str]]] = [
     ("ERROR", "DYNAMIC_EVAL", "禁止 eval 动态执行代码。", re.compile(r"(?<![\w$.])eval\s*\(")),
     ("ERROR", "DYNAMIC_FUNCTION", "禁止 new Function 动态执行代码。", re.compile(r"\bnew\s+Function\s*\(")),
     ("ERROR", "WASM", "禁止 WebAssembly；依赖 WASM 的库无法运行。", re.compile(r"\bWebAssembly\b|\.wasm\b", re.I)),
-    ("ERROR", "WORKER", "禁止 Worker / SharedWorker。", re.compile(r"\b(?:new\s+)?(?:SharedWorker|Worker)\s*\(")),
+    ("ERROR", "SHARED_WORKER", "禁止 SharedWorker。", re.compile(r"\bSharedWorker\s*\(")),
+    ("ERROR", "WORKER_IMPORT", "Worker 依赖必须预先合入入口脚本。", re.compile(r"\bimportScripts\s*\(")),
     ("ERROR", "SERVICE_WORKER", "禁止 Service Worker。", re.compile(r"\bserviceWorker\b")),
     ("ERROR", "SHARED_ARRAY_BUFFER", "禁止 SharedArrayBuffer 多线程。", re.compile(r"\bSharedArrayBuffer\b")),
-    ("ERROR", "GEOLOCATION", "禁止地理定位。", re.compile(r"\b(?:navigator\s*\.\s*)?geolocation\b")),
+    ("ERROR", "GEOLOCATION", "禁用 Web 定位，单次定位用 9.49+ getLocation。", re.compile(r"\bnavigator\s*\.\s*geolocation\b")),
+    ("ERROR", "WAKE_LOCK", "屏幕常亮用 9.55+ setKeepScreenOn。", re.compile(r"\bnavigator\s*\.\s*wakeLock\b")),
+    ("ERROR", "RETIRED_AI_MODEL", "旧模型已下线，改用 DeepSeek-V4.1-Flash-1017。", re.compile(r"['\x60\"]deepseek-v4-flash['\x60\"]")),
+    ("ERROR", "LIVE_PHOTO_FIELD", "postNote 实况字段应为 live_photo_resources。", re.compile(r"\blive_photo_sources\b")),
+    ("ERROR", "RETIRED_FOLLOW", "关注弹窗已下线，请使用容器右上角更多菜单内的关注入口。", re.compile(r"\.\s*followAuthor\s*\(")),
+    ("INFO", "RANK_PERMISSION", "submitScore 需在创服勾选用户头像昵称授权，未授权时隐藏榜单。", re.compile(r"\bsubmitScore\s*\(|['\"]submitScore['\"]")),
+    ("INFO", "MEDIA_PERMISSION", "请核对上传配置中的相机、麦克风权限，并验证运行时授权。", re.compile(r"\bgetUserMedia\s*\(")),
+    ("INFO", "STORAGE_REVIEW", "浏览器存储仅限明确低版本必要兼容或历史迁移，不能作故障回退。", re.compile(r"\b(?:localStorage|sessionStorage|indexedDB)\b")),
     ("ERROR", "CLIPBOARD", "禁止剪贴板 API。", re.compile(r"\bnavigator\s*\.\s*clipboard\b|execCommand\s*\(\s*['\"](?:copy|cut|paste)['\"]")),
     ("ERROR", "HARDWARE_API", "禁止蓝牙、USB、HID 或串口 API。", re.compile(r"\bnavigator\s*\.\s*(?:bluetooth|usb|hid|serial)\b")),
     ("ERROR", "SENSOR_API", "禁止传感器和设备运动／朝向 API。", re.compile(r"\b(?:Accelerometer|Gyroscope|Magnetometer|AmbientLightSensor|DeviceMotionEvent|DeviceOrientationEvent)\b")),
@@ -415,7 +424,7 @@ CODE_PATTERNS: list[tuple[str, str, str, re.Pattern[str]]] = [
     ("ERROR", "WINDOW_MANAGEMENT", "移动端容器不支持窗口管理 API。", re.compile(r"\bgetScreenDetails\b")),
     ("ERROR", "PROGRAMMATIC_DOWNLOAD", "容器禁止程序化文件下载。", re.compile(r"\.download\s*=|setAttribute\s*\(\s*['\"]download['\"]")),
     ("WARNING", "DYNAMIC_IMPORT", "动态 import 可能产生运行时资源加载；确认目标为包内静态资源。", re.compile(r"\bimport\s*\(")),
-    ("WARNING", "COOKIE_REVIEW", "Cookie 只能作为本地存储；不要用于服务端登录态或鉴权。", re.compile(r"\bdocument\s*\.\s*cookie\b")),
+    ("WARNING", "COOKIE_REVIEW", "Cookie 仅限历史迁移或明确旧版必要兼容，禁用于鉴权。", re.compile(r"\bdocument\s*\.\s*cookie\b")),
     ("WARNING", "NAVIGATION_REVIEW", "检测到页面导航 API；确认不会打开外链、新窗口或其他小工具。", re.compile(r"\b(?:location\s*\.\s*(?:assign|replace)|history\s*\.\s*(?:pushState|replaceState))\s*\(")),
 ]
 
@@ -430,7 +439,51 @@ def read_text(path: Path) -> str | None:
             return None
 
 
+WORKER_CALL = re.compile(r"\bnew\s+(?:(?:window|self|globalThis)\s*\.\s*)?Worker\s*\(\s*")
+WORKER_LITERAL = r"""(['"\x60])([^'"\x60\r\n]*)\1"""
+WORKER_PATH = re.compile(WORKER_LITERAL + r"\s*(?=[,)])")
+# Vite 6 with base './' and IIFE output resolves worker assets against the script URL.
+VITE_WORKER_PATH = re.compile(
+    r"""new\s+URL\(\s*(?:""|'')\s*\+\s*new\s+URL\(\s*""" + WORKER_LITERAL
+    + r"""\s*,\s*document\.currentScript[^;{}]*?document\.baseURI\s*\)\.href\s*,"""
+    + r"""[^;{}]*?new\s+URL\(\s*["']app\.js["']\s*,\s*document\.baseURI\s*\)\.href\s*\)\s*(?=[,)])"""
+)
+WORKER_TYPE = re.compile(r"""['"]?\btype['"]?\s*:\s*['"\x60](\w+)['"\x60]""")
+
+
+def scan_workers(path: Path, text: str, collector: Collector) -> None:
+    for match in WORKER_CALL.finditer(text):
+        line = line_for_offset(text, match.start())
+        collector.worker_creators[path.resolve()] = line
+        literal = WORKER_PATH.match(text, match.end()) or VITE_WORKER_PATH.match(text, match.end())
+        if not literal or "${" in literal[2]:
+            if re.match(r"(?:window\.)?URL\.createObjectURL\s*\(|new\s+Blob\b", text[match.end():]):
+                collector.add("ERROR", "WORKER_SOURCE", path, line, "Worker 禁用临时脚本。")
+            else:
+                collector.add("WARNING", "WORKER_DYNAMIC", path, line, "请核实动态 Worker 路径和选项，仅支持包内 classic .js。")
+            continue
+        value = literal[2].strip()
+        # Classic scripts resolve the constructor URL relative to index.html.
+        if not re.match(r"^[^?#]+\.js(?:[?#]|$)", value) or "\\" in value:
+            collector.add("ERROR", "WORKER_SOURCE", path, line, "Worker 必须使用包内 .js 文件。")
+        else:
+            target = check_local_reference(value, path, collector, line, "Worker", collector.root)
+            if target:
+                collector.workers.add(target)
+        if text[literal.end()] == ",":
+            options = text[literal.end() + 1:].split(")", 1)[0].strip()
+            kind = WORKER_TYPE.search(options)
+            if kind and kind[1] != "classic":
+                collector.add("ERROR", "MODULE_WORKER", path, line, "仅支持 classic Worker。")
+            elif (not options.startswith("{") or "..." in options
+                  or (re.search(r"\btype\b", options) and not kind)):
+                collector.add("WARNING", "WORKER_OPTIONS", path, line, "请核实 Worker 选项为 classic。")
+        collector.add("INFO", "WORKER_REVIEW", path, line, "仅限 9.53+，每页同时一个，隐藏 30 秒回收，检查释放和任务恢复。")
+
+
 def scan_code(path: Path, text: str, collector: Collector) -> None:
+    if path.suffix.lower() == ".js":
+        scan_workers(path, text, collector)
     for severity, code, message, pattern in CODE_PATTERNS:
         for match in pattern.finditer(text):
             collector.add(severity, code, path, line_for_offset(text, match.start()), message)
@@ -504,6 +557,11 @@ def validate(root: Path) -> Collector:
             "ERROR", "HTML_ENTRY_COUNT", root, 1,
             f"最终包必须且只能有一个 .html 入口；当前检测到 {len(html_files)} 个。",
         )
+    elif html_files[0].relative_to(root).as_posix() != "index.html":
+        collector.add("ERROR", "HTML_ENTRY_PATH", html_files[0], 1, "唯一入口必须是包根目录的 index.html。")
+
+    for worker in collector.workers.intersection(collector.worker_creators):
+        collector.add("ERROR", "NESTED_WORKER", worker, collector.worker_creators[worker], "禁止创建子 Worker。")
 
     collector.findings.sort(
         key=lambda item: (

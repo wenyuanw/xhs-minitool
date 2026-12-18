@@ -83,7 +83,50 @@ def main() -> int:
         if actual:
             failures.append(f"valid: expected no findings; actual={sorted(actual)}")
 
+        classic = base / "classic"
+        write_project(classic, '<img src="data:image/png;base64,AA"><script src="./js/main.js"></script>', {
+            "js/main.js": "new Worker('./w.js', {type: 'classic'}); api.setKeepScreenOn({keepScreenOn:true});"
+                          "api.getLocation(); api.startGyroscope(); api.readFile({filePath:'xhsfile://usr/a'});",
+            "w.js": "self.postMessage('ok')",
+            "test.css": ".img { background: url(blob:local); }",
+        })
+        if codes(classic) != {"WORKER_REVIEW"} or run_cli(classic, "--strict").returncode:
+            failures.append(f"classic worker and platform APIs: {codes(classic)}")
+
+        vite_worker = (
+            'new Worker(new URL(""+new URL("assets/job.js",document.currentScript&&'
+            'document.currentScript.src||document.baseURI).href,i&&i.src||'
+            'new URL("app.js",document.baseURI).href),{type:"classic"})'
+        )
+        vite = base / "vite-worker"
+        write_project(vite, '<script src="./app.js"></script>', {"app.js": vite_worker, "assets/job.js": "self.close()"})
+        if run_cli(vite, "--strict").returncode:
+            failures.append(f"vite worker: {codes(vite)}")
+        (vite / "app.js").write_text(vite_worker.replace("classic", "module"))
+        if "MODULE_WORKER" not in codes(vite):
+            failures.append("Vite module Worker accepted")
+
+        wrong = base / "wrong-entry"
+        write_project(wrong, "<main>ok</main>")
+        (wrong / "index.html").rename(wrong / "tool.html")
+        if "HTML_ENTRY_PATH" not in codes(wrong):
+            failures.append("wrong root entry accepted")
+
         cases = [
+            ("unsupported_worker", '<script type="module" src="./app.js"></script>', {
+                "app.js": "new Worker('./w.js', {type: 'module'}); new SharedWorker('./w.js');"
+                          "navigator.serviceWorker.register('w.js'); new Worker('blob:123');"
+                          "new Worker(URL.createObjectURL(data)); new Worker('data:text/javascript,x');"
+                          "new Worker('./missing.js'); new Worker(name);",
+                "w.js": "importScripts('a.js'); new Worker('./w.js');",
+            }, {"MODULE_SCRIPT", "MODULE_WORKER", "NESTED_WORKER", "SHARED_WORKER", "SERVICE_WORKER",
+                "WORKER_SOURCE", "WORKER_IMPORT", "MISSING_LOCAL_RESOURCE", "WORKER_DYNAMIC"}),
+            ("restricted", '<script src="./app.js"></script>', {
+                "app.js": "navigator.geolocation.getCurrentPosition(); navigator.wakeLock.request();"
+                          "api.followAuthor(); ai.createModel('deepseek-v4-flash');"
+                          "api.postNote({mediaInfo:{live_photo_sources:[]}}); api.submitScore({score:1});",
+            }, {"GEOLOCATION", "WAKE_LOCK", "RETIRED_FOLLOW", "RETIRED_AI_MODEL",
+                "LIVE_PHOTO_FIELD", "RANK_PERMISSION"}),
             (
                 "inline_script",
                 "<!doctype html><script>console.log('inline')</script>",
@@ -210,7 +253,7 @@ def main() -> int:
         warning_root = base / "warning_cli"
         write_project(
             warning_root,
-            '<!doctype html><img src="data:image/png;base64,AA" alt="">',
+            '<!doctype html><form></form>',
         )
         warning_cli = run_cli(warning_root)
         strict_cli = run_cli(warning_root, "--strict")
