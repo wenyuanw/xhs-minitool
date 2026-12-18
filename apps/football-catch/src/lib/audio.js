@@ -219,6 +219,7 @@ function scheduleMusicBeat() {
 }
 
 export function startMusic() {
+  if (document.hidden) return;
   const ac = ensure();
   if (!ac || muted) return;
   if (musicTimer) return;

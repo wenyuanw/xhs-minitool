@@ -20,13 +20,23 @@
   --page-pad-top: 12px;
   --chrome-top: 76px;
   --sat: 0px;
-  --sat: constant(safe-area-inset-top, 0px);
-  --sat: env(safe-area-inset-top, 0px);
   --sab: 0px;
-  --sab: constant(safe-area-inset-bottom, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
 
   color-scheme: light;
+}
+
+@supports (padding: constant(safe-area-inset-top)) {
+  :root {
+    --sat: constant(safe-area-inset-top);
+    --sab: constant(safe-area-inset-bottom);
+  }
+}
+
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --sat: env(safe-area-inset-top);
+    --sab: env(safe-area-inset-bottom);
+  }
 }
 
 *,
@@ -51,6 +61,7 @@ body {
 }
 
 body {
+  min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
 }
@@ -58,10 +69,17 @@ body {
 #app {
   max-width: 480px;
   margin: 0 auto;
+  height: 100vh;
   height: 100dvh;
+  max-height: 100vh;
   max-height: 100dvh;
   min-height: 0;
   overflow: hidden;
+}
+
+:root { --safe-top: var(--chrome-top); }
+@supports (padding: max(1px, 2px)) {
+  :root { --safe-top: max(var(--sat), var(--chrome-top)); }
 }
 
 .page {
@@ -69,7 +87,7 @@ body {
   min-height: 0;
   max-height: 100%;
   overflow: hidden;
-  padding: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top)) 16px
+  padding: calc(var(--safe-top) + var(--page-pad-top)) 16px
     calc(20px + var(--sab));
   display: flex;
   flex-direction: column;

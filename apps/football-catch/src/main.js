@@ -888,13 +888,13 @@ function render() {
 }
 
 function loop(ts) {
-  if (state.mode !== 'play') return;
+  if (state.mode !== 'play' || document.hidden) return;
   if (!state.lastTs) state.lastTs = ts;
   const dt = Math.min(0.033, (ts - state.lastTs) / 1000);
   state.lastTs = ts;
   update(dt);
   render();
-  state.raf = requestAnimationFrame(loop);
+  if (state.mode === 'play') state.raf = requestAnimationFrame(loop);
 }
 
 async function armAudio() {
@@ -955,7 +955,7 @@ function rankForScore(score, livesOut) {
 function spawnConfetti(burst = false) {
   const host = els.overFx;
   if (!host) return;
-  host.replaceChildren();
+  host.textContent = '';
   const colors = ['#ff5a3c', '#ffc400', '#3b9dff', '#ffffff', '#3aa86a', '#ff8a65'];
   const count = burst ? 36 : 18;
   for (let i = 0; i < count; i += 1) {
@@ -972,7 +972,7 @@ function spawnConfetti(burst = false) {
     host.appendChild(piece);
   }
   window.setTimeout(() => {
-    if (state.mode === 'over') host.replaceChildren();
+    if (state.mode === 'over') host.textContent = '';
   }, 4200);
 }
 
@@ -1029,8 +1029,15 @@ function startGame() {
   state.mustSpawned = 0;
   state.shake = 0;
   showScreen('play');
+  resumePlay();
+}
+
+function resumePlay() {
+  cancelAnimationFrame(state.raf);
+  state.lastTs = 0;
   // layout needs a frame to compute flex height
-  requestAnimationFrame(() => {
+  state.raf = requestAnimationFrame(() => {
+    if (state.mode !== 'play' || document.hidden) return;
     resizeCanvas();
     updateHud();
     state.raf = requestAnimationFrame(loop);
@@ -1138,6 +1145,7 @@ function bindControls() {
   els.canvas.addEventListener('touchstart', onDown, { passive: false });
   els.canvas.addEventListener('touchmove', onMove, { passive: false });
   window.addEventListener('touchend', onUp);
+  window.addEventListener('touchcancel', onUp);
 
   window.addEventListener('keydown', (e) => {
     if (state.mode !== 'play') return;
@@ -1187,6 +1195,17 @@ els.btnHelpClose?.addEventListener('click', () => {
   showScreen('home');
   updateBestLabels();
   syncSoundButtons();
+});
+
+document.addEventListener('visibilitychange', () => {
+  state.pointerActive = false;
+  if (document.hidden) {
+    cancelAnimationFrame(state.raf);
+    stopMusic();
+  } else if (state.mode === 'play') {
+    resumePlay();
+    if (!isMuted()) startMusic();
+  }
 });
 
 window.addEventListener('resize', () => {
