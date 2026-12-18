@@ -22,7 +22,11 @@
     "release:check": "pnpm -r --filter \"./packages/**\" exec sh -c 'npm pack --dry-run && rm -f ./*.tgz'",
     "release": "node ./scripts/release.mjs",
     "release:prepare": "node ./scripts/release.mjs prepare",
-    "release:publish": "node ./scripts/release.mjs publish"
+    "release:publish": "node ./scripts/release.mjs publish",
+    "guide": "node .agents/skills/xiaohongshu-mini-tool-dev/scripts/guide.mjs",
+    "skills:sync": "node scripts/sync-skills.mjs",
+    "skills:check": "node scripts/sync-skills.mjs --check",
+    "test:tools": "node --test scripts/test-*.mjs && python3 -B packages/minitool-validate/scripts/test_validate_xhs_tool.py && pnpm skills:check"
   },
   "engines": {
     "node": ">=18.17.0",

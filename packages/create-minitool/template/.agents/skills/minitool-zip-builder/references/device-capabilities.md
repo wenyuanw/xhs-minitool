@@ -1,180 +1,32 @@
-# 小工具能力清单
+# 容器能力与迁移边界
 
-> 小工具运行在受限容器中：**纯本地、不联网**，把它当作一个能力受限的浏览器页面。
-> 基于官方 1.6.0，并于 2026-09-16 对照[官方能力网页](https://miniapp-sandbox.xiaohongshu.com/minitool/doc)修正端 API 与存储；未开放的能力不得使用。
+2026-12-18 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费功能在创服配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
 
-## 目录
+## 页面、文件与资源
 
-- §1 可用能力
-- §2 Native 能力（JSBridge）
-- §3 不可用能力（Web API）
-- §4 不可用行为
-- §5 WebGL / 图形计算边界
-- §6 常见交互怎么实现
-- §7 能力扫描清单
+- [兼容基线](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility)为 Android 10+、iOS 18.4+，Android 产物保持 ES2017、Chrome / WebView 61。对 Web API、现代 CSS 分别检测和回退，操作系统版本不保证内核能力。移动端使用 `viewport-fit=cover`，品牌居中，按 `getWindowInfo` 避让宿主按钮，无度量时留顶部保底。
+- [加载规则](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading)要求完整上传。根目录唯一 `index.html`，JS 外置为包内经典 `.js`，使用相对路径与 `addEventListener`。可用内联样式或包内 `.css`，图片 png/jpg/jpeg/gif/webp/svg、字体 woff/woff2、静态 json。图片预览可用 Data URI 或 Blob URL，用完释放对象 URL。
+- [静态资源优化](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization)适用于 9.53.3+ 且平台启用的新发布。入口 JS/CSS、首屏关键小图放在根 `assets/` 外，按需把延后素材独立放到 `assets/`，不要内联或从包中删除。平台可能外移素材，离线缺失需占位或重试。按 ZIP 验收规则统一相对路径。
+- [媒体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media)允许用户操作触发 `getUserMedia`，分别核对相机、麦克风权限与授权。文件选择只开放图片和视频，`accept` 不扩展范围。支持内联音视频播放，不扩展包内文件类型。可用 `alert/confirm` 和触摸、指针事件。
+- [存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage)按场景选 9.46+ Storage、9.49+ 本工具文件系统、9.51+ 内测云存储。只有明确低版本必要兼容或历史迁移才访问浏览器存储。未知版本、缺 SDK 和调用失败不回退。
 
----
+## Worker 与绘制
 
-## 1. 可用能力
+[Dedicated Worker](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker)需客户端 9.53+，检查版本和 `typeof Worker`，捕获构造失败，准备主线程分批计算。`new Worker('./compute.js')` 只从包内经典脚本启动，依赖预先合并。每页同时最多一个，禁止模块、远程、临时脚本、data/blob 入口、importScripts、子 Worker。Worker 与页面遵守同一 CSP。
 
-### 页面与渲染
+任务结束、异常或 `self.close()` 后页面调用 `terminate()` 释放名额。连续隐藏 30 秒后平台回收，恢复可见时重新创建并恢复任务。按需配对 `onTerminate/offTerminate`，不要依赖一定收到通知。
 
-标准 HTML / CSS / JS 可用，但最终产物须满足目标内核基线：JS 见 [js-compatibility.md](./js-compatibility.md)，CSS 见 [css-compatibility.md](./css-compatibility.md)。可使用基线内的 Flexbox / Grid / 动画 / 媒体查询、Canvas 2D（`getContext('2d')`）、WebGL（`getContext('webgl'/'webgl2')`，能力边界见 §5、性能与低端机降级见 [performance-budget.md](./performance-budget.md) §4–5），文本选择不限制。
+[Canvas 2D / WebGL](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries)允许本地绘制。OffscreenCanvas + Worker 需同时通过客户端、内核和具体上下文检测。暂停和切后台停止绘制，返回只恢复一条循环。处理上下文丢失和低性能降级，提交前在 Android 真机检查冷启动、首个操作和重复进出。
 
-### 媒体与文件
+## [禁用 Web 能力](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities)
 
-| 能力 | 用法 | 约束 |
-| --- | --- | --- |
-| 摄像头 | `navigator.mediaDevices.getUserMedia({ video: true })` | 用户手势触发 + 系统弹窗授权 |
-| 麦克风 | `navigator.mediaDevices.getUserMedia({ audio: true })` | 用户手势触发 + 系统弹窗授权 |
-| 选择图片 / 拍照 | `<input type="file">` | 系统选择器接管，**仅能选图片和视频**（无论 `accept` 如何设置） |
-| 音视频播放 | `<video>` / `<audio>` | 支持内联播放；具体来源须实机验证，不扩展 zip 文件白名单 |
-
-### 数据存储
-
-客户端 9.46.0+ 使用 `window.xhs.miniTool` 的 Storage API，先检查所需方法存在。浏览器 localStorage / sessionStorage / IndexedDB / Cookie / Cache API 仅用于不满足版本条件时降级；不保证可用或持久，所有读写与解析须捕获异常。Cookie 不用于服务端登录／鉴权。存储按工具隔离，不承诺永久有效。
-
-版本先逐级判空读取 `window.xhs.launchOptions.miniToolEnv.buildVersion`；缺失时检查并调用 `miniTool.getLaunchOptions()` 获取同结构数据。都失败按未知版本降级。**去掉末 3 位编译序号**：`Math.floor(Number(buildVersion) / 1000) >= 9460`；例如 `9462004` 对应 9.46.2。不要只判断 SDK 对象存在，也不要直接比较原始 buildVersion。
-
-| API | 参数 | 结果／限制 |
-|---|---|---|
-| `setStorage` | `{ key, data, encrypt? }` | data 可 JSON 序列化；单 key 1 MB，全工具 10 MB。 |
-| `getStorage` | `{ key, encrypt? }` | 返回 `{ data }`；encrypt 默认 false，须与写入一致。 |
-| `getStorageInfo` | 无业务参数 | 返回 `{ keys, currentSize, limitSize }`，容量单位 KB。 |
-| `removeStorage` | `{ key }` | 删除单项。 |
-| `clearStorage` | 无业务参数 | 清空当前工具全部缓存；仅整个工具重置时使用。 |
-
-读写后端保持一致，原生调用失败不要悄悄改写浏览器副本。初始化和异步写入应避免覆盖竞争；升级时自行迁移旧数据，确认原生目标不存在且写入成功后才标记迁移／清理旧副本。读取失败不能视为 key 不存在。
-
-### 交互
-
-`alert()` / `confirm()` 可用，以原生 UI 展示。
-
----
-
-## 2. Native 能力（JSBridge）
-
-容器会注入 **`window.xhs.miniTool.*`**，通过它调用 Native 能力（发笔记、存相册、临时文件、本地缓存）。
-
-| 规则 | 说明 |
-| --- | --- |
-| 唯一入口 | 只用 `window.xhs.miniTool.<apiName>(options)`，**禁止**自行 `postMessage` 到 bridge |
-| 契约来源 | 以 [`jsbridge-api.md`](./jsbridge-api.md) 为准 |
-| 参数校验 | 必填项、长度、数组上限等以 [`jsbridge-api.md`](./jsbridge-api.md) 为准 |
-| 本地路径 | `saveImageToPhotosAlbum.filePath` 不支持网络 URL；base64 可先 `writeTempFile` 换 `filePath` |
-| data:uri | `writeTempFile.data` 必须是完整 `data:<mime>;base64,...`（`canvas.toDataURL()` 原样传），裸 base64 会失败 |
-| 发笔记 | `postNote.mediaInfo` 必填；图片走 `image_resources[].url`，视频走 `video_resources` |
-| 版本与存储 | `getLaunchOptions` 辅助获取版本；9.46.0+ 使用 Storage API，详情见下方 API 文档 |
-
-完整 API 列表、字段表与示例 → **[jsbridge-api.md](./jsbridge-api.md)**。
-
----
-
-## 3. 不可用能力（Web API）
-
-以下 API 已禁用，调用会抛异常、返回空值或被拦截，必须移除或改用替代写法。
-
-| 分类 | 涉及 API | 替代方案 |
-| --- | --- | --- |
-| 定位 | `navigator.geolocation.getCurrentPosition` / `watchPosition` | 移除 |
-| 剪贴板 | `navigator.clipboard.readText` / `writeText`、`document.execCommand('copy'/'cut'/'paste')` | 展示可选中文本，不承诺容器禁用的长按菜单 |
-| 硬件连接 | `navigator.bluetooth` / `navigator.usb` / `navigator.hid` / `navigator.serial` | 移除 |
-| 传感器 | `new Accelerometer()` / `new Gyroscope()` / `new Magnetometer()`、环境光、`DeviceMotionEvent` / `DeviceOrientationEvent` | 改用触摸 / 指针手势（见 §5），摇一摇类移除 |
-| 实时通信 | `new WebSocket()`、`new EventSource()`、`new RTCPeerConnection()` | 移除（不联网，无轮询替代） |
-| 后台运行 | Web Worker、SharedWorker、Service Worker（`navigator.serviceWorker.register`） | 移除，逻辑放主线程 |
-| 屏幕 | `getDisplayMedia`（屏幕共享）、`Element.requestFullscreen`（全屏由容器统一管理） | 全屏用 CSS 沉浸式布局实现视觉全屏 |
-| 设备信息 | `navigator.getBattery`、`navigator.connection`、`navigator.mediaDevices.enumerateDevices` | 移除 |
-| 存储进阶 | `navigator.storage.persist`（持久化）、跨域存储访问 | 移除浏览器持久化请求，本地缓存按版本使用 Storage API |
-| 凭据 | `navigator.credentials.get` / `create`（WebAuthn）、`navigator.locks` | 移除 |
-| 窗口 | `window.open`（弹新窗口）、`window.prompt` | 单页内 JS 切换视图 DOM；输入用页内 Modal |
-
-移动端 WebView 本身也不支持：支付 `PaymentRequest`、系统通知 / 推送、NFC、MIDI、XR / AR / VR、后台同步 / 下载、PWA 安装、窗口管理、指针 / 键盘锁定。一律移除。
-
----
-
-## 4. 不可用行为
-
-| 行为 | 说明 | 替代方案 |
-| --- | --- | --- |
-| 网络请求 | `fetch` / `XMLHttpRequest`、加载外部图片 / 字体 / 媒体等一切联网请求 | 所有资源打包在内，改本地相对引用；仅小型配置 / 数据可随包提供，大型只读数据集不适合小工具，见 [performance-budget.md](./performance-budget.md) §2 |
-| 动态执行代码 | `eval()`、`new Function()` | 改写为静态逻辑 |
-| WebAssembly | WASM 编译执行（依赖 WASM 的库无法运行） | 移除或改用纯 JS 实现 |
-| iframe / object | 内嵌 iframe / object，或被外部页面嵌入 | 内容直接写进页面 |
-| 表单跳转提交 | `<form>` 提交跳转 | `addEventListener('submit', e => e.preventDefault())` 后用 JS 处理 |
-| 文件下载 | `a[download]`、blob 下载 | 图片改用 saveImageToPhotosAlbum；任意文件下载仍不支持 |
-| 打开外链 / 新窗口 | `target="_blank"`、`window.open`、跳转站外 URL | 单页内 JS 切换视图 DOM |
-| 跳转其他小工具 | 小工具间互相跳转 | 移除 |
-| 长按菜单 | 系统长按菜单已禁用 | 用自定义交互替代 |
-| 插件 | Flash 等浏览器插件 | 移除 |
-
----
-
-## 5. WebGL / 图形计算边界
-
-纯 WebGL 渲染可用，组合能力受限：
-
-| 场景 | 是否可用 |
-| --- | --- |
-| 包内资源 / Canvas / 内存对象作为纹理 | ✅ |
-| 外部域名图片作为纹理 | 🔴 不联网，纹理须打包在内 |
-| 依赖 WASM 的加速库（Draco / Basis / ONNX / 抠图算法等） | 🔴 |
-| 依赖 Worker 的离屏渲染（OffscreenCanvas + Worker） | 🔴 |
-| SharedArrayBuffer 多线程 | 🔴 |
-
-WebGL 适合用包内资源做本地渲染；AI 图像处理等重计算（需联网或 WASM 模型）无法支持。WebGL 可用不等于低端真机性能足够：DPR、像素、纹理、draw call、几何预算、动态降档与兜底必须遵守 [performance-budget.md](./performance-budget.md) §4–5。
-
----
-
-## 6. 常见交互怎么实现
-
-| 需求 | 实现 |
-| --- | --- |
-| 手势 / 拖拽 / 滑动 | `addEventListener('touchstart'/'touchmove'/'touchend')` 或 Pointer Events（`pointerdown`/`move`/`up`） |
-| 拍照 / 录音 | `getUserMedia(...)`，由按钮点击等用户手势触发 + 授权 |
-| 选择图片 / 视频 | `<input type="file">` |
-| 复制文本 | 展示可选中文本，不依赖剪贴板或长按菜单 |
-| 视觉全屏 | CSS 布局（`100vh` / flex + 隐藏滚动） |
-| 页面跳转 | 单页内用 JS 切换视图 DOM |
-| 输入弹窗 | 页内 Modal 组件 |
-| 保存图片到相册 | `writeTempFile({ data: canvas.toDataURL(...) })`（须完整 data:uri）→ `saveImageToPhotosAlbum({ filePath })`，见 [jsbridge-api.md](./jsbridge-api.md) |
-| 发布笔记 | `postNote({ mediaInfo, title?, content? })` |
-| 本地业务缓存 | 按版本使用 Storage，低版本／未知版本才按需降级浏览器存储 |
-
----
-
-## 7. 能力扫描清单
-
-扫描代码，命中下列模式则**必须删除或改用替代写法**：
-
-```
-fetch( / XMLHttpRequest / new WebSocket( / new EventSource( / new RTCPeerConnection(
-navigator.geolocation.getCurrentPosition / watchPosition
-navigator.clipboard.readText / writeText  ·  document.execCommand('copy')
-navigator.bluetooth / navigator.usb / navigator.hid / navigator.serial
-navigator.getBattery / navigator.connection / navigator.credentials / navigator.locks
-navigator.mediaDevices.enumerateDevices / navigator.mediaDevices.getDisplayMedia
-navigator.storage.persist / navigator.serviceWorker.register
-new Worker( / new SharedWorker(
-new Accelerometer() / new Gyroscope() / new Magnetometer()
-DeviceMotionEvent / DeviceOrientationEvent / addEventListener('devicemotion' / 'deviceorientation')
-Element.requestFullscreen / webkitRequestFullscreen
-eval( / new Function( / WebAssembly.
-window.open( / window.prompt(
-location.href = / location.assign(   （跳转站外 URL）
-<form ...> 提交跳转  ·  <a ... download>  ·  target="_blank"
-<iframe> / <object>
-<script src="https://..."> / <link href="https://..."> / <img src="https://..."> / CSS url(https://...)
-    —— 外部资源一律加载不到，须下载后打进 zip 改本地相对引用
-```
-
-**允许保留**：
-
-```
-navigator.mediaDevices.getUserMedia({ video / audio })   // 用户手势 + 授权
-<input type="file">                                       // 选图片 / 视频
-window.xhs.miniTool.*                                     // 仅现行 API 文档列出的方法
-localStorage / sessionStorage / IndexedDB / Cookie / Cache API   // 仅旧版／未知版本降级，不保证可用或持久
-alert() / confirm()
-touch / pointer events                                    // 手势交互
-标准 DOM / CSS / Canvas 2D / WebGL 渲染
-```
+| 禁用项 | 实现方向 |
+|---|---|
+| fetch、XHR、WebSocket、SSE、WebRTC、外部 CDN、自建登录 | 本地数据或适用的官方平台能力 |
+| 内联脚本、行内事件、javascript URI、eval、new Function、WASM | 包内静态 JS 和经典分片 |
+| SharedWorker、Service Worker、SharedArrayBuffer | 符合条件的单个 Dedicated Worker 或主线程 |
+| Web 地理定位、运动与方向、硬件连接、Web Screen Wake Lock | 单次 getLocation、平台陀螺仪、setKeepScreenOn，其他未开放能力移除 |
+| 剪贴板、浏览器下载、通用文件访问、长按菜单 | 展示文本，保存媒体走平台接口，持久文件限工具目录 |
+| iframe、object、表单跳转、window.open、prompt、站外或跨工具跳转 | 单页视图切换、页内输入，拦截默认提交 |
+| 屏幕共享、requestFullscreen、设备枚举、网络与电池信息 | 容器管理全屏，用可测窗口信息布局 |
+| 持久化授权、跨域存储、WebAuthn、Web Locks、PaymentRequest、推送、PWA | 移除依赖，不用私有桥接或自建接口代替 |

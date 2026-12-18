@@ -38,11 +38,14 @@ pnpm validate  # 上传前检查（推荐）
 
 `.agents/skills/` 里放了小红书小工具的开发规范。如果你用 Cursor、Claude Code 等 AI 工具写代码，它会帮你按平台要求来改。
 
-## 更多说明
+需要[让 Agent 管理小工具](.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)时，在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)进入「用 Agent 创作」，勾选「让 Agent 帮我管理小工具」，把当次完整开发口令发给 Agent。安装验证后按需连接账号，扫码预览本次版本并确认资料后再授权送审。仅本地开发无需登录。用 `pnpm guide agent-workflow agent-setup` 核对当前支持范围。
 
-- 平台能做什么 / 不能做什么：看项目里的 `.agents/skills/xiaohongshu-mini-tool-dev/`
-- [官方开发者文档与能力清单](https://miniapp-sandbox.xiaohongshu.com/minitool/doc)：保存图片、发笔记、Storage API 与版本限制
-- [官方打包 Skill 1.6.0](https://fe-static.xhscdn.com/mini-tool/20260831163932/minitool-zip-builder-1.6.0.skill)：已核验下载版本；本项目技能基于它并补充现行网页的 API 差异
-- [脚手架使用文档](https://xhs-minitool.wenyuanw.me/docs/getting-started/)
+## 接入平台能力
 
-端能力由容器自动注入 `window.xhs.miniTool`；客户端 9.46.0+ 优先使用 Storage API，浏览器存储仅作低版本／未知版本降级。普通浏览器没有 SDK 时应提供明确反馈，保存相册、笔记发布和原生存储须在小红书容器验证。
+运行 `pnpm guide` 获取[开发者文档](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)当前专题目录。`pnpm guide featured` 可查看付费配置入口、云存储、排行榜、AI 文本生成、分享和发布笔记。调用示例见[平台能力](.agents/skills/xiaohongshu-mini-tool-dev/references/native-apis.md)。
+
+不知道专题 ID 时，运行 `pnpm guide search 屏幕常亮` 或 `pnpm guide search submitScore`。运行 `pnpm guide core --list` 查看[官方 llms.txt](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt) 列出的核心文档。发布前用 `pnpm guide ship notices` 核对 ZIP、首屏和平台通知。需要向 Agent 提供正文和版本依据时用 `pnpm --silent guide ship notices --json`。
+
+- `src/lib/minitool.js` 提供 `getClientVersion`、`callMiniTool`、`generateText` 和 `contentTop`。云存储、排行榜与 AI 需确认内测资格。分享仅支持 9.53+ 全屏。付费在创服配置，赞赏回调不能证明购买。
+- `src/lib/counter.js` 在 9.46+ 使用容器 Storage，读写 JSON 字符串。未知版本、无 SDK 和读取失败只在当前页面计数。旧浏览器计数仅在确认容器无记录时迁移。
+- 运行构建和检查需要 Python 3、zip、zipinfo 和 unzip。手动上传时按当次改写口令使用指定 Skill，按[权限通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check)核对需要勾选的权限，并用同一份 ZIP 在模拟器及真机测试。

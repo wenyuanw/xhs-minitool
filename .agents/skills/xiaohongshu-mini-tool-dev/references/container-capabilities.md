@@ -1,100 +1,32 @@
-# 小红书小工具容器能力参考
+# 容器能力与迁移边界
 
-使用本参考判断需求可行性、选择技术方案和解释兼容性问题。页面将小工具描述为运行在受限沙箱中的纯 Web 应用；应将其视为“能力受限的浏览器页面”，并按完全离线、自包含方式开发。[1]
+2026-12-18 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费功能在创服配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
 
-> 本参考最后核验于 **2026-09-16**（官方页面标注更新日期 2026-09-10）。涉及边界能力、版本差异或正式发布时，重新打开文末官方清单确认规则未更新；若官方内容与本参考冲突，以官方内容为准。
+## 页面、文件与资源
 
-## 运行模型
+- [兼容基线](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-compatibility)为 Android 10+、iOS 18.4+，Android 产物保持 ES2017、Chrome / WebView 61。对 Web API、现代 CSS 分别检测和回退，操作系统版本不保证内核能力。移动端使用 `viewport-fit=cover`，品牌居中，按 `getWindowInfo` 避让宿主按钮，无度量时留顶部保底。
+- [加载规则](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading)要求完整上传。根目录唯一 `index.html`，JS 外置为包内经典 `.js`，使用相对路径与 `addEventListener`。可用内联样式或包内 `.css`，图片 png/jpg/jpeg/gif/webp/svg、字体 woff/woff2、静态 json。图片预览可用 Data URI 或 Blob URL，用完释放对象 URL。
+- [静态资源优化](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization)适用于 9.53.3+ 且平台启用的新发布。入口 JS/CSS、首屏关键小图放在根 `assets/` 外，按需把延后素材独立放到 `assets/`，不要内联或从包中删除。平台可能外移素材，离线缺失需占位或重试。按 ZIP 验收规则统一相对路径。
+- [媒体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media)允许用户操作触发 `getUserMedia`，分别核对相机、麦克风权限与授权。文件选择只开放图片和视频，`accept` 不扩展范围。支持内联音视频播放，不扩展包内文件类型。可用 `alert/confirm` 和触摸、指针事件。
+- [存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage)按场景选 9.46+ Storage、9.49+ 本工具文件系统、9.51+ 内测云存储。只有明确低版本必要兼容或历史迁移才访问浏览器存储。未知版本、缺 SDK 和调用失败不回退。
 
-| 维度 | 约束 |
+## Worker 与绘制
+
+[Dedicated Worker](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker)需客户端 9.53+，检查版本和 `typeof Worker`，捕获构造失败，准备主线程分批计算。`new Worker('./compute.js')` 只从包内经典脚本启动，依赖预先合并。每页同时最多一个，禁止模块、远程、临时脚本、data/blob 入口、importScripts、子 Worker。Worker 与页面遵守同一 CSP。
+
+任务结束、异常或 `self.close()` 后页面调用 `terminate()` 释放名额。连续隐藏 30 秒后平台回收，恢复可见时重新创建并恢复任务。按需配对 `onTerminate/offTerminate`，不要依赖一定收到通知。
+
+[Canvas 2D / WebGL](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/webgl-boundaries)允许本地绘制。OffscreenCanvas + Worker 需同时通过客户端、内核和具体上下文检测。暂停和切后台停止绘制，返回只恢复一条循环。处理上下文丢失和低性能降级，提交前在 Android 真机检查冷启动、首个操作和重复进出。
+
+## [禁用 Web 能力](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/unavailable-capabilities)
+
+| 禁用项 | 实现方向 |
 |---|---|
-| 技术栈 | 标准 HTML / CSS / JavaScript；Android 8.1 / Chrome 61、ES2017 基线，iOS 最低 18.4。 |
-| 端能力 | 容器自动注入 `window.xhs.miniTool`；仅开放文档列出的方法，无需引入 SDK 脚本。 |
-| 沙箱 | 敏感 Web 能力受限；文件选择、页面跳转等行为由容器统一管控。 |
-| 隔离 | 每个小工具具有独立存储和运行环境；不同小工具不能访问彼此数据或通信。 |
-| 网络 | 本期纯本地运行；页面、脚本、图片、字体和数据必须全部打包。 |
-
-## 可用能力
-
-| 领域 | 能力与说明 |
-|---|---|
-| 页面 | 常规 HTML / CSS / JS、Flexbox、Grid、动画、媒体查询。 |
-| 样式 | `<style>`、`style="…"`、包内样式表。 |
-| 脚本 | 通过 `<script src="./app.js">` 引入包内 JavaScript。 |
-| 图形 | Canvas 2D 完整支持；WebGL / WebGL2 的纯本地渲染可用。 |
-| 媒体采集 | `getUserMedia({video})`、`getUserMedia({audio})`，需系统授权。 |
-| 文件选择 | `<input type="file">` 接入系统选择器，但只开放图片和视频类别。 |
-| 播放 | `<video>`、`<audio>` 支持内联播放。 |
-| 存储 | 9.46.0+ 使用 Storage JS API；浏览器存储仅作不满足版本条件时的降级。 |
-| 图片保存／笔记 | `saveImageToPhotosAlbum` 保存相册，`postNote` 唤起发布页；媒体只接受本地路径或 base64 data URI。 |
-| 临时文件 | `writeTempFile` 将 base64 写成临时文件供端 API 使用，不开放任意文件系统访问。 |
-| 基础对话 | `alert()`、`confirm()` 可用；`window.prompt` 禁用。 |
-
-存储按工具隔离，不承诺永久有效。浏览器的 localStorage、sessionStorage、IndexedDB、Cookie、Cache API 不保证可用或持久；仅兼容降级时使用，并容忍异常、缺失和清理。Cookie 不能提供服务端登录态。Storage 的版本判断、容量、迁移和端 API 参数见 [native-apis.md](native-apis.md)。[1]
-
-## 兼容基线
-
-最终脚本须满足 ES2017 / Chrome 61；高版本语法需构建转译。新 Web API 必须检测并提供降级；转译不能补齐浏览器 API。CSS 也须兼容 Chrome 61：先提供基础布局，再增强现代特性，例如在 `env()`、`max()`、`clamp()`、`dvh` 前保留可用的普通声明；Flex gap 不能成为唯一间距来源。真实最低版本验证不能用现代桌面浏览器代替。[1]
-
-## 资源加载白名单
-
-| 资源 | 允许 | 禁止 |
-|---|---|---|
-| 脚本 | 包内 `.js` 文件。 | 内联脚本、行内事件、`javascript:` URI、外部脚本、`data:` / `blob:` 脚本。 |
-| 样式 | 内联样式、`<style>`、包内 CSS。 | 外部域名样式表。 |
-| 图片 | 包内图片、`data:` URI、`blob:` 内存对象。 | 外部域名图片。 |
-| 字体 | 包内 `.woff` / `.woff2`。 | 外部域名字体。 |
-| iframe / object | 无。 | 全部禁止。 |
-
-当前官方文档允许图片预览使用 `data:` / `blob:`。这不等同于端 API 接受 `blob:` URL；保存／发布请传 base64 data URI 或本地文件路径。[1]
-
-## 支持的包内文件类型
-
-最终提交包只保留下列类型：
-
-- `.html`：必须且只能有一个入口文件。
-- `.css`、`.js`。
-- `.png`、`.jpg`、`.jpeg`、`.gif`、`.webp`、`.svg`。
-- `.woff`、`.woff2`。
-- `.json`。
-
-不要把源码依赖树、构建缓存、Source Map、文档、服务端文件或其他格式混入最终提交包。[1]
-
-## 禁用的 API
-
-| 分类 | 禁用能力 |
-|---|---|
-| 网络与实时通信 | fetch、XMLHttpRequest、`navigator.sendBeacon`、WebSocket、EventSource / SSE、WebRTC、WebTransport、轮询所依赖的网络请求。 |
-| 动态代码 | eval、new Function、WebAssembly。 |
-| 后台与多线程 | Worker、SharedWorker、Service Worker、SharedArrayBuffer、OffscreenCanvas + Worker。 |
-| 定位与剪贴板 | navigator.geolocation、navigator.clipboard、execCommand 的 copy / cut / paste。 |
-| 硬件与传感器 | 蓝牙、USB、HID、串口、加速度计、陀螺仪、磁力计、环境光、设备运动／朝向。 |
-| 屏幕与设备信息 | 屏幕共享、requestFullscreen、电池状态、网络信息、媒体设备枚举。 |
-| 存储进阶与文件系统 | 持久化存储、跨域存储访问、File System Access API。 |
-| 凭据与锁 | WebAuthn、navigator.credentials、Web Locks。 |
-| 窗口 | window.open、window.prompt。 |
-
-## 禁用的行为
-
-禁止网络加载、iframe 嵌入、被外部页面嵌入、`<form>` 跳转提交、Flash 等插件、`a[download]` 或 blob 下载、`target="_blank"`、站外跳转、跨小工具跳转和长按菜单。保存图片应改用官方 `saveImageToPhotosAlbum`；笔记发布使用 `postNote`，不通过页面跳转或下载规避限制。移动端 WebView 还不支持 PaymentRequest、系统通知／推送、NFC、MIDI、XR / AR / VR、后台同步／下载、PWA 安装、窗口管理以及指针／键盘锁定。[1]
-
-## WebGL 边界
-
-本地资源、Canvas 和内存对象可以作为纹理。外部图片纹理、依赖 WASM 的 Draco / Basis / ONNX 等加速库、OffscreenCanvas + Worker、SharedArrayBuffer 多线程均不可用。将 WebGL 限定为使用包内资源的本地渲染；不要承诺云端模型、WASM 模型或多线程重计算。[1]
-
-## 可行性判定
-
-| 需求 | 判定 |
-|---|---|
-| 纯本地界面、计算、表单、编辑、静态内容 | 可实现。 |
-| Canvas 或使用本地纹理的轻量 WebGL | 可实现。 |
-| 摄像头、麦克风、图片／视频选择 | 可实现，但需授权并受类别限制。 |
-| 本地数据库和偏好保存 | 使用符合版本条件的 Storage API；旧版兼容存储可能失败或丢失。 |
-| 生成图片存相册／携带媒体发笔记 | 使用官方端 API；处理权限、取消、无 SDK 和版本差异。 |
-| 在线 API、账号登录、实时同步、远程资源 | 当前不可实现。 |
-| WASM、Worker、多线程、系统级 Web API | 当前不可实现。 |
-| 任意文件下载、打开外链、iframe、跨工具导航 | 当前不可实现。 |
-
-## References
-
-[1]: https://miniapp-sandbox.xiaohongshu.com/minitool/doc "小红书小工具能力清单"
+| fetch、XHR、WebSocket、SSE、WebRTC、外部 CDN、自建登录 | 本地数据或适用的官方平台能力 |
+| 内联脚本、行内事件、javascript URI、eval、new Function、WASM | 包内静态 JS 和经典分片 |
+| SharedWorker、Service Worker、SharedArrayBuffer | 符合条件的单个 Dedicated Worker 或主线程 |
+| Web 地理定位、运动与方向、硬件连接、Web Screen Wake Lock | 单次 getLocation、平台陀螺仪、setKeepScreenOn，其他未开放能力移除 |
+| 剪贴板、浏览器下载、通用文件访问、长按菜单 | 展示文本，保存媒体走平台接口，持久文件限工具目录 |
+| iframe、object、表单跳转、window.open、prompt、站外或跨工具跳转 | 单页视图切换、页内输入，拦截默认提交 |
+| 屏幕共享、requestFullscreen、设备枚举、网络与电池信息 | 容器管理全屏，用可测窗口信息布局 |
+| 持久化授权、跨域存储、WebAuthn、Web Locks、PaymentRequest、推送、PWA | 移除依赖，不用私有桥接或自建接口代替 |

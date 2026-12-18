@@ -2,10 +2,13 @@
 
 本文件位于 `.agents/AGENTS.md`，是本仓库的**项目级 Agent 规范**。开发、改版、审查任何小工具（`apps/*`、脚手架模板）时，除遵守同目录下 `skills/` 中的技能与 reference 外，还必须遵守本文。
 
-相关技能（细节以技能文档为准）：
+平台能力以[官方 Guide](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)的当前专题与生效通知为准。根目录运行 `pnpm guide` 查看专题，`pnpm guide search 关键词` 搜功能或接口，`pnpm guide featured` 查创服六项重点能力。发布前用 `pnpm guide ship notices` 核对验收规则和[官方索引](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt)中的当前通知。
+
+相关技能
 
 - `skills/xiaohongshu-mini-tool-dev/` — 容器能力、离线约束、发布审查
 - `skills/minitool-zip-builder/` — zip 产物、端能力、跨端适配
+- [Agent 托管指南](skills/xiaohongshu-mini-tool-dev/references/agent-management.md) — 创服口令、管理 Skill、扫码授权、手机预览与送审。只做开发或打包时无需登录。
 
 ---
 
@@ -19,6 +22,10 @@
 2. **不要只依赖 `env(safe-area-inset-top)`。** PC 模拟器或部份机型上 inset 可能为 `0`，但容器按钮仍在；须用「系统安全区」与「容器顶栏保底高度」取较大值。
 3. **viewport 须含 `viewport-fit=cover`**，并配合 `env(safe-area-inset-*)`（旧 WebKit 可再写 `constant()` 回退）。
 4. **自绘顶栏左右两侧勿放关键操作**（关闭、分享、设置等），以免与官方按钮抢位。
+
+### 容器实测与回退
+
+参考[当前窗口信息](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info)。启动时可用 `miniToolEnv.windowInfo` 快照。9.49+ 在布局后、窗口变化时查询 `getWindowInfo()`。9.55+ 新容器优先避让有效的 `menuButtons.capsule`，否则检查可见的 back、me、share。将按钮 bottom 与 safeArea.top 取最大值作为顶部留白，无需再加状态栏。下方 76px 仅用于缺少实测值时。
 
 ### 推荐写法
 
@@ -36,7 +43,10 @@
 
 .page {
   /* 顶部 = max(系统安全区, 容器顶栏保底) + 设计间距 */
-  padding-top: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top));
+  padding-top: calc(var(--chrome-top) + var(--page-pad-top));
+}
+@supports (padding: max(1px, 2px)) {
+  .page { padding-top: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top)); }
 }
 ```
 

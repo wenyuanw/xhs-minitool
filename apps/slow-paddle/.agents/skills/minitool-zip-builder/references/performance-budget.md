@@ -17,28 +17,24 @@
 
 | 项目 | 门禁 | 原因 |
 | --- | --- | --- |
-| 最终 zip | **不超过 10 MiB**；建议不超过 2 MiB | 10 MiB 是上传上限，不是性能目标 |
+| 最终 zip | **非空，最多 10 MiB、解压 30 MiB、2000 条目**，建议不超过 2 MiB | 10 MiB 是上传上限，不是性能目标 |
 | 单个 `.html` / `.css` / `.js` / `.json` | 不设硬上限；超过 2 MiB 触发风险提示 | 大源码会增加读取、解析、编译和峰值内存；即使压缩后很小也一样 |
 | 上述文本文件解压后合计 | 不设硬上限；超过 5 MiB 触发风险提示 | 用于发现把数据库或生成产物塞进代码包的情况 |
 | 单条 Base64 | 解码后不超过 1 MiB；超过 100 KiB 提示风险，超过 1 MiB 视为大 Base64，必须改成独立包内文件 | Base64 体积约增加 1/3，还会产生字符串与解码副本 |
 
-先检查可用运行时，有哪个就用哪个；两个脚本均为单文件且只使用各自标准库，不要为了审计临时安装 Node、Python 或第三方依赖：
+按[官方预检](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip)检查目录和 ZIP。Node 18+ 版检查 ZIP 时调用系统 `zipinfo` 和 `unzip`，Python 3 版只需标准库。以脚手架项目 my-tool 为例，在项目目录中选一组执行，将技能路径和包名换成实际值。
 
 ```bash
 # 有 Node 18+：脚本零第三方依赖
-node <skill目录>/scripts/audit_artifact.mjs ./dist
-node <skill目录>/scripts/audit_artifact.mjs ./tool.zip
+node .agents/skills/minitool-zip-builder/scripts/audit_artifact.mjs ./xhs-tool
+node .agents/skills/minitool-zip-builder/scripts/audit_artifact.mjs ./my-tool-xhs-tool.zip
 
 # 有 Python 3：脚本只用标准库，并可检查 zip 内部文本
-python3 <skill目录>/scripts/audit_artifact.py ./dist
-python3 <skill目录>/scripts/audit_artifact.py ./tool.zip
+python3 .agents/skills/minitool-zip-builder/scripts/audit_artifact.py ./xhs-tool
+python3 .agents/skills/minitool-zip-builder/scripts/audit_artifact.py ./my-tool-xhs-tool.zip
 ```
 
-两个运行时都可用时任选其一；Python 版可额外读取 zip 的文件清单与解压后体积。Node 版对产物目录做完整体积审计，对最终 zip 只检查包体，因此必须在压缩前先审计目录。脚本只依据文件系统和 zip 元数据做确定性检查：zip 超过 10 MiB 报 `ERROR`；zip 超过建议的 2 MiB、单个或合计文本较大报 `WARN`。
-
-脚本不解析或猜测 JS / HTML / CSS 语义。Base64、WebGL 结构与降级策略由本规范约束，并在 §6 按代码逻辑审查。仓库发布检查会把两个脚本复制到无项目依赖的临时目录实际执行；依赖 pip / npm 包或相对模块时发布失败。
-
-如果 Node 与 Python 都不可用，仍须人工完成 §6 清单，并至少：查看最终 zip 文件大小；确认 Base64 资源的生成来源与实际字节数；检查最大的 HTML / CSS / JS / JSON 是否混入大型数据；逐项检查 WebGL 预算与降级。交付说明中标记“未运行自动审计”及人工检查结果，不得直接声称审计通过。不要通过改后缀或运行时解压字符串来隐藏大数据，这只会把开销推迟到运行时。
+两版均检查 ZIP 上限、入口、路径、符号链接和完整性。Node 版需对目录另查文本预算，Python 版也能从 ZIP 统计文本。手动检查 Base64、资源加载和运行时降级。无脚本环境时用 `wc -c`、`unzip -l`、`unzip -Z -l` 和 `unzip -t` 核对，记录未验证项。
 
 ---
 
@@ -51,7 +47,7 @@ python3 <skill目录>/scripts/audit_artifact.py ./tool.zip
 1. 只保留完成核心功能必需的字段和记录，删除重复字段、长描述和历史快照。
 2. 能预计算的统计、搜索索引和分类结果在构建期生成；不要在首屏对全量数据反复遍历。
 3. 大型只读数据集改为摘要、分段样例或适量手工输入；文件选择器仅支持图片／视频，不能承诺导入任意 JSON / CSV 文件。若完整离线数据不可删且仍超门禁，应明确说明该需求不适合小工具，而不是继续打包。
-4. 用户产生的数据按版本使用 Storage JS API；只有旧版／未知版本才按需降级浏览器存储，容量与失败处理见 [jsbridge-api.md](./jsbridge-api.md)。不使用任何运行期缓存掩盖巨大的内置种子数据。
+4. 用户产生的数据按版本使用 Storage JS API；仅明确低于 9.46.0 且必要时兼容浏览器存储，未知版本与调用失败不回退，容量与失败处理见 [jsbridge-api.md](./jsbridge-api.md)。不使用任何运行期缓存掩盖巨大的内置种子数据。
 
 渲染列表时：
 

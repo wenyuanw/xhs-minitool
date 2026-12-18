@@ -1,9 +1,7 @@
 {
   "name": "minitool-zip-builder",
-  "version": "1.6.0",
-  "format": "cursor-skill-zip-v1",
-  "upstreamVersion": "1.6.0",
-  "localRevision": "2026-09-16-web-api-update",
-  "upstreamUrl": "https://fe-static.xhscdn.com/mini-tool/20260831163932/minitool-zip-builder-1.6.0.skill",
-  "upstreamSha256": "29c04115fd89d7eab7b81775f4287ae20c569ad3794d25d8404dc0ec3ec3b65e"
+  "source": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide",
+  "topics": "https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/topics.json",
+  "localRevision": "2026-12-18",
+  "catalogRevision": "a977f69ca08f7ece4da078cd7c5f5cf0ae75612e5836a674e3344630519d4694"
 }

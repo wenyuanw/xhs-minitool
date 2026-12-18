@@ -1,6 +1,6 @@
 # 小工具 ZIP 静态包构建规范
 
-> 小工具是基于离线 H5 的 app 形式，**纯本地、不联网**，所有资源须打包在 zip 内。窗口样式、导航栏、下拉刷新等外壳行为由**容器**统一控制，无需在包内声明。
+> 以[官方打包与验收](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip)为准。网页不能直连外网，资源完整入包。平台 JS API 和平台管理的资源取回另有版本与授权条件。
 
 ## 目录
 
@@ -15,7 +15,7 @@
 
 ## 1. 目录结构与打包
 
-**唯一硬性要求：`index.html` 位于 zip 根目录作为入口。** 其余文件 / 文件夹随你组织 —— 可平铺，也可按需分目录（`assets/`、`images/` 等），用相对路径引用即可。
+**唯一 HTML 入口是根目录的 `index.html`**。入口 JS / CSS 与首屏关键素材放在根 `assets/` 之外。9.53.3+ 可按[静态资源优化](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization)将非关键素材作为独立文件放入 `assets/`。保留全部文件及相对路径，处理加载失败。
 
 平铺示例：
 
@@ -32,9 +32,9 @@ tool.zip
 ```
 tool.zip
 ├── index.html        # 必需 — 入口，必须在根目录
+├── style.css
+├── main.js
 └── assets/
-    ├── style.css
-    ├── main.js
     └── images/
         └── ...
 ```
@@ -56,10 +56,10 @@ tool.zip
 
 ```bash
 # ✅ 正确：进入目录，压缩目录“内容”（index.html 直接在 zip 根）
-cd dist && zip -r ../tool.zip . -x '*.DS_Store'
+cd xhs-tool && zip -r ../my-tool-xhs-tool.zip . -x '*.DS_Store'
 
-# ❌ 错误：压缩目录“本身”，解压后多一层 dist/，index.html 变成 dist/index.html
-zip -r tool.zip dist
+# ❌ 错误：压缩目录“本身”，解压后多一层 xhs-tool/，index.html 变成 xhs-tool/index.html
+zip -r my-tool-xhs-tool.zip xhs-tool
 ```
 
 解压后顶层应直接看到 `index.html`，而不是先看到一个文件夹再点进去。
@@ -110,7 +110,7 @@ zip 内仅允许以下类型：
 
 | 规则 | 正确 | 错误 |
 | --- | --- | --- |
-| 资源引用 | `./assets/main.js` | `/assets/main.js`（绝对路径） |
+| 资源引用 | `./main.js` | `/main.js`（绝对路径） |
 | 入口 | 根目录 `index.html` | `src/index.html` |
 | base | 不使用 | `<base href="...">` |
 | 外部资源 | 下载后打进 zip 再相对引用 | 任何 `https://...` 在线引用 |
@@ -140,11 +140,11 @@ zip 内仅允许以下类型：
       user-select: none;
     }
   </style>
-  <link rel="stylesheet" href="./assets/style.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- 内容 -->
-  <script src="./assets/main.js"></script>
+  <main><h1>应用标题</h1><p>正在准备内容…</p></main>
+  <script src="./main.js"></script>
 </body>
 </html>
 ```
@@ -184,9 +184,9 @@ zip 内仅允许以下类型：
 
 ### 端能力（见 [device-capabilities.md](./device-capabilities.md)）
 
-- [ ] 未使用不可用能力（网络请求、定位、剪贴板、传感器、Worker、WebRTC 等）
+- [ ] 未使用网络请求、Web 定位、剪贴板、Web 传感器、SharedWorker、Service Worker、WebRTC 等。9.53+ 的单个包内 classic Worker 已处理回收和降级
 - [ ] 相机 / 麦克风 / 选图用法符合「用户手势触发 + 授权」
-- [ ] 若使用 JSBridge：仅调用 [jsbridge-api.md](./jsbridge-api.md) 列出的 API，参数符合 schema
+- [ ] 若使用 JSBridge：按 [jsbridge-api.md](./jsbridge-api.md) 核对现行官方接口与参数，检查创服权限配置和真机授权
 
 ### 正确性（静态自查）
 
@@ -199,7 +199,7 @@ zip 内仅允许以下类型：
 
 ### 体积
 
-- [ ] 总包（zip）不超过 10MB（上限）；为获得更好的加载体验，建议控制在 2MB 以内
+- [ ] ZIP 非空，最多 10 MiB、解压最多 30 MiB、最多 2000 条目，建议控制在 2 MiB 以内
 - [ ] 单条 Base64 解码后不超过 1MiB；超过 100KiB 时优先改为独立包内文件
 - [ ] 单个 HTML / CSS / JS / JSON 超过 2MiB、文本合计超过 5MiB 时已人工检查，确认没有把大型数据库 / 生成内容塞进代码包
 - [ ] 已按 [performance-budget.md](./performance-budget.md) 的环境分支审计产物目录与最终 zip；无运行时时已完成人工门禁并明确记录

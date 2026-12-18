@@ -34,13 +34,15 @@ html { touch-action: manipulation; }
 
 ## 3. 安全区
 
+优先使用启动参数的 `miniToolEnv.windowInfo` 快照。9.49+ 布局后和尺寸变化时调用 [getWindowInfo](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info)。9.55+ 优先完整可见的 `menuButtons.capsule`，否则检查 back、me、share。按逻辑像素取安全区 top 和可见按钮 bottom 的最大值作为 `--content-top`，无需乘 DPR 或再加状态栏。胶囊与独立按钮均无有效度量时保留 CSS 保底，标题与品牌头居中。
+
 ```css
 .custom-nav {
   padding-top: 76px; /* 无安全区变量时仍避让容器按钮 */
-  padding-top: calc(76px + var(--safe-area-inset-top, 0px));
+  padding-top: var(--content-top, 76px);
 }
 @supports (padding-top: max(0px, 1px)) {
-  .custom-nav { padding-top: max(76px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
+  .custom-nav { padding-top: max(var(--content-top, 76px), var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); }
 }
 .bottom-bar {
   padding-bottom: 16px;

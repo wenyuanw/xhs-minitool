@@ -10,7 +10,9 @@ const inputError = document.querySelector("#input-error");
 const storageError = document.querySelector("#storage-error");
 const taskTemplate = document.querySelector("#task-template");
 
-let tasks = loadTasks();
+let tasks = [];
+let storage = null;
+let pending = Promise.resolve();
 
 function createId() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -38,41 +40,62 @@ function normalizeTask(value) {
   };
 }
 
-function loadTasks() {
+function clientVersion(options) {
+  const env = options && options.miniToolEnv;
+  const build = env && env.buildVersion;
+  if (!["number", "string"].includes(typeof build) || !/^[1-9]\d{6,}$/.test(String(build))) return null;
+  return Number.isSafeInteger(Number(build)) ? Math.floor(Number(build) / 1000) : null;
+}
+
+async function write(api, data) {
+  const result = await api.setStorage({ key: STORAGE_KEY, data });
+  if (!result || result.errMsg !== "setStorage:ok") throw new Error("写入未确认");
+}
+
+async function loadTasks() {
+  const xhs = window.xhs;
+  const api = xhs && xhs.miniTool;
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    if (!value) {
-      return [];
+    let version = clientVersion(xhs && xhs.launchOptions);
+    if (version === null && api && typeof api.getLaunchOptions === "function") {
+      version = clientVersion(await api.getLaunchOptions());
     }
-
-    const parsed = JSON.parse(value);
-    if (!Array.isArray(parsed)) {
-      showStorageError("本地任务格式异常，已使用空列表。");
-      return [];
+    if (version === null || version < 9460 || !api ||
+        typeof api.getStorage !== "function" || typeof api.setStorage !== "function") {
+      showStorageError("当前环境不支持保存，任务仅本次有效。");
+      return;
     }
-
-    const normalized = parsed.map(normalizeTask).filter(Boolean);
-    if (normalized.length !== parsed.length) {
-      showStorageError("部分本地任务格式异常，已自动忽略。");
+    const { data } = await api.getStorage({ key: STORAGE_KEY });
+    const missing = data === null || data === "";
+    const raw = missing ? localStorage.getItem(STORAGE_KEY) : data;
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error("任务格式错误");
+      const restored = parsed.map(normalizeTask);
+      if (restored.includes(null)) throw new Error("任务格式错误");
+      tasks = restored;
+      if (missing) {
+        const encoded = JSON.stringify(tasks);
+        await write(api, encoded);
+        const check = await api.getStorage({ key: STORAGE_KEY });
+        if (check.data !== encoded) throw new Error("迁移未确认");
+        localStorage.removeItem(STORAGE_KEY);
+      }
     }
-    return normalized;
+    storage = api;
   } catch (error) {
-    console.warn("无法读取本地任务，已使用空列表。", error);
-    showStorageError("无法读取本地任务，已使用空列表。");
-    return [];
+    showStorageError("未能恢复或迁移任务，本次更改仅在内存中保留。");
   }
 }
 
 function saveTasks() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  if (!storage) return;
+  const data = JSON.stringify(tasks);
+  pending = pending.then(() => write(storage, data)).then(() => {
     showStorageError("");
-    return true;
-  } catch (error) {
-    console.warn("无法保存本地任务。", error);
-    showStorageError("保存失败：本次更改可能无法在下次打开时恢复。");
-    return false;
-  }
+  }).catch(() => {
+    showStorageError("未确认保存，请保留当前页面并重试。");
+  });
 }
 
 function showInputError(message) {
@@ -136,7 +159,7 @@ function renderTask(task) {
 }
 
 function render() {
-  list.replaceChildren();
+  list.textContent = "";
   tasks.forEach((task) => list.append(renderTask(task)));
   emptyState.hidden = tasks.length > 0;
   clearButton.disabled = !tasks.some((task) => task.completed);
@@ -151,4 +174,8 @@ input.addEventListener("keydown", (event) => {
 });
 input.addEventListener("input", () => showInputError(""));
 
-render();
+loadTasks().then(() => {
+  input.disabled = false;
+  addButton.disabled = false;
+  render();
+});

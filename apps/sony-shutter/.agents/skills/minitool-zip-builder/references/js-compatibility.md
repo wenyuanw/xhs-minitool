@@ -1,6 +1,6 @@
 # JavaScript 兼容性规范
 
-> 小工具 JavaScript 的最低兼容基线是 **Android 8.1 出场 Chrome / WebView 61**。最终代码必须能在 Chrome 61 解析和运行；iOS 18.4+ 支持的额外能力只能用于能力检测后的增强路径。Chrome 61 完整支持 ES2017，最终代码以 ES2017 为构建目标。
+> 小工具 JavaScript 的最低兼容基线是 **Chrome / WebView 61**，系统基线为 **Android 10+ / iOS 18.4+**。最终代码必须能在 Chrome 61 解析和运行；iOS 18.4+ 支持的额外能力只能用于能力检测后的增强路径。Chrome 61 完整支持 ES2017，最终代码以 ES2017 为构建目标。
 
 ## 1. 语法基线
 

@@ -1,147 +1,110 @@
-# 小工具 JSBridge API 规范（现行网页补充）
+# 平台能力与接入示例
 
-来源：[官方能力清单 §3](https://miniapp-sandbox.xiaohongshu.com/minitool/doc#s3)，核验于 **2026-09-16**，页面标注更新日期 2026-09-10。使用保存图片、发笔记、临时文件或业务数据缓存时读取；参数或版本有疑问时重新核对官方页面。
+2026-12-18 核对[官方 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)。新任务用 `pnpm guide featured` 读取当前专题与下线通知。示例从脚手架 `src/main.js` 调用，先从 `./lib/minitool.js` 导入 `callMiniTool` 和 `generateText`。带 await 的调用放在异步函数内，调用方捕获错误、保留用户输入并提示处理方式。无此辅助模块的项目按下方调用约定直接使用 SDK。
 
-官方 1.6.0 下载包与当前网页的 API 章节存在差异：原包缺少 Storage / getLaunchOptions，实况字段为 `live_photo_resources`，另列 `openRedPage`、`tags` 及笔记网络媒体地址。本文按当前网页维护这些契约，不混用字段。`writeTempFile` 始终传完整 data URI（原包拒绝裸 base64），兼容两份文档；发布前按目标客户端和上传页当前指引验证。
+## 创服重点能力
 
-## 入口与调用语义
+### 1. 付费功能
 
-- 容器自动注入 `window.xhs.miniTool`，无需引入 SDK。先用 `window.xhs && window.xhs.miniTool` 判空，再检查具体方法是否为函数。普通浏览器可能没有 SDK，应显示预览／环境说明，不能伪报成功。
-- 仅调用官方公开 API：`postNote`、`saveImageToPhotosAlbum`、`writeTempFile`、`getLaunchOptions`、`setStorage`、`getStorage`、`getStorageInfo`、`removeStorage`、`clearStorage`。不探测私有桥接方法。
-- 不传回调时返回 Promise；传入 `success`、`fail`、`complete` 中任意一个即返回 `undefined`。不要同时用回调与 `await` 推断完成。
-- 成功结果包含 `errMsg: "<api>:ok"`；失败对象包含 `errMsg: "<api>:fail ..."`，可带 `errCode`。SDK 与客户端都会校验参数，未声明字段不要传；错误码未列明时不要自行假定含义。
-- 图片、视频和封面字段仅接受 base64 data URI 或本地文件路径，不接受网络地址；`blob:` 预览 URL 不作为端 API 路径传入。
+在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)核对开通资格、模式与价格。[小工具服务协议第六章](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1)规定免费与付费模式选定后不能互换，定价与调整以当前平台规则为准。设置前确认用户意图。分别验证未购买、已购买和再次进入。当前公开 API 清单没有下单、查单或校验购买权益的方法，不在 H5 自建支付或用本地标记放行。
 
-## 保存图片与临时文件
+[赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward)与[关闭挽留](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention)均为 9.53.3+ 内测。创服已开通才展示主动触发的 `rewardAuthor()`。`setCloseRetentionEnabled({ enabled: true })` 依赖赞赏，仅当前容器有效，默认关闭。两者都不能证明付款或返回金额。
 
-| API | 入参 | 成功结果／约束 |
-|---|---|---|
-| `saveImageToPhotosAlbum` | `{ filePath: string }` | 图片 data URI 或 `writeTempFile` 返回的路径。须由用户点击等主动操作触发，拒绝相册权限会失败。 |
-| `writeTempFile` | `{ data: string }` | 统一传完整 `data:<mime>;base64,...`；结果含 `filePath`。仅支持 png、jpeg、webp、gif、mp4 等官方列出的图片／视频类型。 |
+### 2. [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) · 9.51+ 内测
 
-小图可直接传 `canvas.toDataURL("image/png")`；大图建议先写临时文件，减少后续 API 传递的 base64 体积。临时路径即用即弃，不保存到 Storage，不保证跨会话有效。支持运行时视频临时文件，不等于 zip 文件白名单允许 `.mp4`。
-
-以下代码放入包内 `.js` 文件，由保存按钮的点击事件调用；`showStatus` 是项目自行提供的页面反馈函数：
+同一账号在本工具内跨设备恢复。每批最多 100 条，单条 `content` 为完整对象，序列化后最多 65536 UTF-8 字节。`updateCloudStorage` 按 id 整行覆盖，`removeCloudStorage` 传非重复 `ids`，删除不可恢复。分页保持查询条件并沿用 `nextCursor`。读取失败不能显示为空。
 
 ```js
-async function saveCanvasImage(canvas, showStatus) {
-  const api = window.xhs && window.xhs.miniTool;
-  if (!api || typeof api.saveImageToPhotosAlbum !== "function") {
-    showStatus("请在支持保存图片的小红书容器中使用");
-    return;
-  }
+// draftId 在创建草稿时生成并随草稿保留。结果不确定时，下次只做查询。
+async function addDraft(draftId, text) {
+  const collection = 'drafts';
   try {
-    let filePath = canvas.toDataURL("image/png");
-    if (typeof api.writeTempFile === "function") {
-      const result = await api.writeTempFile({ data: filePath });
-      filePath = result.filePath;
-    }
-    await api.saveImageToPhotosAlbum({ filePath });
-    showStatus("图片已保存到相册");
+    const { data } = await callMiniTool('addCloudStorage', {
+      collection, items: [{ content: { draftId, text } }],
+    });
+    const item = data[0]; // 新增按输入顺序对应
+    if (item.status === 'SUCCESS') return item.id;
+    if (item.status === 'FAILED') throw new Error('未能保存草稿');
   } catch (error) {
-    showStatus((error && error.errMsg) || "保存失败，请检查相册权限后重试");
+    if (error.errCode !== 2004) throw error;
   }
+  return findDraft(collection, draftId);
+}
+
+async function findDraft(collection, draftId) {
+  let cursor;
+  do {
+    const query = cursor ? { collection, cursor } : { collection };
+    const page = await callMiniTool('queryCloudStorage', query);
+    const match = page.items.find(row => row.content.draftId === draftId);
+    if (match) return match.id;
+    cursor = page.nextCursor;
+  } while (cursor);
+  return null; // 仍待确认，保留本地草稿
 }
 ```
 
-不要把失败回退为 `a[download]`、Blob 下载、外链或系统分享 API。
+逐项判断 `SUCCESS`、`FAILED`、`UNKNOWN`。错误 2004 也需查询核对。1006 未授权时隐藏云端入口，保留本地草稿。云存储和排行榜均应节流、缓存，遇 2009 降频，禁止游戏逐帧调用。
 
-## 发笔记：`postNote`
+### 3. [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) · 9.51+ 内测
 
-功能是带入内容并唤起 App 的发布页，用户仍可编辑或取消。成功回调表示发布页唤起且用户点击了发布，**不表示最终审核通过**，不可作为强一致业务凭据。无 SDK／取消／失败时保留用户作品，不标记为已发布。
-
-| 字段 | 必填 | 约束 |
-|---|---|---|
-| `title` | 否 | 字符串，最多 20 字。 |
-| `content` | 否 | 字符串，最多 1000 字。 |
-| `pageType` | 否 | `video_publish`、`photo_publish`、`slides_edit`；官方标注客户端 9.43+。 |
-| `mediaInfo` | 是 | 以下三类至少一种，也可同时传。 |
-| `mediaInfo.image_resources` | 否 | 1–18 项数组，每项 `{ url }`。 |
-| `mediaInfo.video_resources` | 否 | 单个对象 `{ video_url, cover_url? }`。 |
-| `mediaInfo.live_photo_sources` | 否 | 1–18 项数组，每项 `{ url, video_url }`；客户端 9.43+。 |
-
-最小图文调用参数（在 SDK 检查及 `try/catch` 内执行，`imagePath` 为有效 data URI 或本地路径）：
+`submitScore` 必须在创服勾选**用户头像昵称授权**。仅在结算时提交有限绝对分数（±1,000,000 内）。榜位 1–5，周期 `all/month/week/day`。平台保留最好成绩。昵称仅展示，允许为空。
 
 ```js
-await api.postNote({
-  title: "今日手作",
-  content: "记录这次创作",
+await callMiniTool('submitScore', { board: 1, score });
+const filter = { board: 1, period: 'week' };
+const { data } = await callMiniTool('getRankList', filter); // 前 100 名，不传 limit
+const mine = await callMiniTool('getMyRank', filter);
+const label = { OVER_LIMIT: '500+', NO_SCORE: '本期无成绩', NOT_PARTICIPATING: '未参与' };
+rankEl.textContent = mine.status === 'EXACT' ? String(mine.rank) : label[mine.status] || '排名待确认';
+```
+
+1005 未授权时隐藏榜单，2002 尚未就绪时显示加载状态并有限退避。只有成功返回的空列表能表示空榜。
+
+### 4. [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) · appId 内测加白
+
+`window.xhs.AI.createModel('DeepSeek-V4.1-Flash-1017').generateText({ messages })` 只提供非流式文本。可选 `dots-3-note-prev`。依据[模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement)清理旧模型。禁带第三方密钥、服务地址或外部请求。内测 AI 工具当前无法通过第三方 Agent 上传，见[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。
+
+```js
+const { text, requestId } = await generateText([{ role: 'user', content: input.value }]);
+output.textContent = text;
+```
+
+自行裁剪上下文，`system/user/assistant` 合计最多 40 条、12000 字符，`max_output_tokens` 至多 2048，`temperature` 0–1.5。内测每人每天最多 100 次。处理空 `choices`、`AI_NOT_ALLOWED`、`AI_QUOTA_EXCEEDED`、`AI_CONTENT_BLOCKED`。排障保留 `request_id`，避免记录用户正文。
+
+### 5. [分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share) · 9.53+ 仅全屏
+
+用户点击时调用 `await callMiniTool('share', { type: 'card' })`。图片模式传 `{ type: 'image', image_resource: imagePath }`，仅站内私信用指定图片，站外使用页面截图海报。每用户每工具每天最多 10 次，防止重复唤起。处理 15501 素材、15502 模拟器、非全屏或重复发起、15503 频控。取消也可能 resolve，不能据此认定已送达。
+
+### 6. [发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note)
+
+```js
+await callMiniTool('postNote', {
+  title: '我的作品',
+  content: '记录今天的创作',
   mediaInfo: { image_resources: [{ url: imagePath }] },
 });
 ```
 
-需要 `pageType` 或实况照片时先判断 9.43+；版本未知时省略可选 `pageType`，实况需求提示版本限制或经产品允许改普通图片。官方未在当前页给出其他媒体 API 的统一最低版本，不自行编造；始终检查方法并处理失败。
+用户可继续编辑或取消。成功仅说明用户点击了发布，审核结果另查。标题最多 20 字，正文最多 1000 字。`mediaInfo` 至少一种媒体，可组合。`image_resources` 为 1–18 张图片，`video_resources` 为单个 `{ video_url, cover_url? }`，`live_photo_resources` 为 1–18 组 `{ url, video_url }`。实况与可选 `pageType`（`video_publish/photo_publish/slides_edit`）要求 9.43+。使用本地路径或媒体 Data URI。
 
-## 客户端版本判断
+## 调用约定与数据
 
-`buildVersion` 最后 3 位是编译序号；例如 `9462004` 对应 9.46.2，应先 `Math.floor(buildVersion / 1000)` 得到 `9462`，再与 `9460`（9.46.0）比较。不要直接按原始数值或字符串比较客户端版本。
+- [调用约定](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention)由容器注入 `window.xhs.miniTool`，AI 单独在 `window.xhs.AI`。一次性方法使用 Promise 或回调之一。传 `success/fail/complete` 任一回调返回 undefined。成功检查 `errMsg` 和业务字段，失败保留 `errMsg/errCode`。脚手架的 `callMiniTool(name, options)` 只处理已收录的 Promise 方法和版本，参数、权限、全屏条件和逐项结果由调用方处理。
+- [版本](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version)先查 `window.xhs.launchOptions.miniToolEnv.buildVersion`，无效时查 `miniTool.getLaunchOptions()` 同字段。仅接受至少七位、首位非零的十进制数字字符串或安全整数，去掉末三位编译序号。`9462004` 得 `9462`，未知用 `null`，不启用标明最低版本的方法。未标最低版本仍检查方法与实际返回。
+- [本地 Storage](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage)从 9.46.0 起使用。`setStorage({ key, data: JSON.stringify(value), encrypt })` 要确认 `setStorage:ok`，`getStorage({ key, encrypt })` 先判断 `data === null || data === ''` 再解析，读写加密选项一致。单 key 1 MB，总计 10 MB。`getStorageInfo()` 返回 `keys/usedBytes/limitBytes`。只删自己的数据用 `removeStorage({ key })`，明确重置整工具才用 `clearStorage()`。
+- 只有已知低于 9.46.0 且确需兼容才使用浏览器存储。未知版本、无 SDK、缺方法、拒绝、超额和失败均保留内存并提示。升级先调查旧 key、归属和格式，容器已有数据优先。确认缺失才读取校验旧值，逐条写入并读回核对，全部成功再结束迁移。失败留旧副本，避免双写和重复覆盖。
+- [文件系统](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-file-system)9.49+ 在 `miniToolEnv.userDataPath` 下拼相对路径。`saveFile` 移动临时文件。`writeFile/appendFile/readFile` 使用 utf8 或 base64，按 `getFileStorageInfo` 的读写分片上限串行处理。`readDir/statFile/mkdir/unlink` 限当前工具，文件句柄原样使用，清数据后可能丢失。
 
-先读 `window.xhs.launchOptions.miniToolEnv.buildVersion`，每层判空；缺失时检查并调用异步 `miniTool.getLaunchOptions()`，从返回对象相同字段读取。两路失败按未知版本处理，不启用 Storage API。
+## 媒体、交互和设备
 
-```js
-function readBuildVersion(options) {
-  const env = options && options.miniToolEnv;
-  const value = Number(env && env.buildVersion);
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-async function getClientVersion() {
-  const xhs = window.xhs;
-  let build = readBuildVersion(xhs && xhs.launchOptions);
-  const api = xhs && xhs.miniTool;
-  if (!build && api && typeof api.getLaunchOptions === "function") {
-    try {
-      build = readBuildVersion(await api.getLaunchOptions());
-    } catch (error) {
-      build = 0;
-    }
-  }
-  return Math.floor(build / 1000);
-}
-```
-
-## Storage：客户端 9.46.0+
-
-| API | 业务参数 | 结果／说明 |
-|---|---|---|
-| `setStorage` | `{ key: string, data: any, encrypt?: boolean }` | 写入／覆盖，`data` 须可 JSON 序列化。 |
-| `getStorage` | `{ key: string, encrypt?: boolean }` | 成功结果的 `data` 是所存数据。 |
-| `getStorageInfo` | 无 | 结果含 `keys`、`currentSize`、`limitSize`，容量单位 KB。 |
-| `removeStorage` | `{ key: string }` | 删除单个 key。 |
-| `clearStorage` | 无 | 清空当前小工具全部缓存。仅用户明确选择重置整个工具时使用。 |
-
-- 每个 key 上限 1 MB，工具全部缓存上限 10 MB；不要把大图／视频 base64 当作日常业务缓存。
-- `encrypt` 默认 `false`，读取时须与写入一致；不要自行对其安全效果做额外承诺。
-- 版本达到 `9460` 才使用 Storage，并检查业务所需的方法。新版缺方法应提示环境异常／暂用内存；已选 Storage 的调用失败应反馈失败，不悄悄切换浏览器存储造成两份状态。
-- 低版本或版本未知时可降级 localStorage / IndexedDB 等；所有访问（包括读取存储对象本身）、解析和写入均置于异常处理内，数据可能缺失、失效或被清理。失败时保留当前内存数据并明确提示没有保存成功。
-- 读写使用同一后端和相同的 `encrypt`。初始化完成前避免编辑覆盖恢复数据，异步写入串行处理或采用应用自己的顺序控制。
-
-下面只演示**单次写入选择**，不是完整存储适配器；读取、删除和迁移必须遵守同样的后端选择：
-
-```js
-async function setLocalData(key, data) {
-  const version = await getClientVersion();
-  const api = window.xhs && window.xhs.miniTool;
-  try {
-    if (version >= 9460) {
-      if (!api || typeof api.setStorage !== "function") return false;
-      await api.setStorage({ key, data });
-    } else {
-      localStorage.setItem(key, JSON.stringify(data));
-    }
-    return true;
-  } catch (error) {
-    return false;
-  }
-}
-```
-
-调用者必须检查返回值；`false` 不能显示“已保存”。业务如需只删自己的数据，使用 `removeStorage`，避免 `clearStorage` 清掉其他模块的缓存。
-
-### 从旧浏览器存储升级
-
-迁移与一致性由开发者维护，平台不会自动搬迁。建议按业务 key 明确制定策略：先成功读取原生状态或通过 `getStorageInfo().keys` 确认缺失；只有确认未迁移时才尝试读取并校验旧数据，写入原生且确认成功后再标记迁移完成／清理旧副本。不要把任意读取失败当成 key 不存在，也不要用旧浏览器副本覆盖已有原生数据。迁移失败保留旧数据并提供重试；如需支持客户端降级，另外定义冲突解决规则。
-
-## 验证重点
-
-无 SDK、低版本、版本未知、异步获取版本、9.46.0 边界、存储失败／配额／迁移、`encrypt` 一致性；保存按钮主动触发、拒绝权限、大图临时文件、发布页取消及失败。本地 mock 只验证逻辑，保存到相册、发布页和原生持久化必须在小红书 iOS／Android 容器验证。
+| 专题 | 接入要点 |
+|---|---|
+| [保存媒体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media) | 新接入优先 `saveMediaToPhotosAlbum({ items })`。用户主动操作，图片和视频传 `{ type: 'image' 或 'video', filePath }`，9.56+ 实况传 `{ type: 'livePhoto', coverFilePath, videoFilePath }`，Android 实况视频限 MP4。仅接受当前工具 `xhsfile://` 或匹配的 Data URI。顶层成功仍可能全部失败，逐项检查 `results[index].errCode === 0`。 |
+| [单图](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image)与[临时文件](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) | `saveImageToPhotosAlbum({ filePath })` 9.42+ 仍可用。`writeTempFile({ data })` 支持 base64，可带 Data URI 前缀，限常见 png/jpeg/webp/gif/mp4。临时路径即用即弃，不传网页 Blob URL。 |
+| [评论](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction) | 9.49+ `interactionOpenApi({ payload, saveToAlbum })` 会关闭工具再路由。`payload.action` 为 `post_comment`，图片须本地文件句柄，`miniToolSnapshotInfo` 为不超过 2 KB 的 JSON 字符串。`saveToAlbum` 默认 true。区分 `routed` 和 `savedToAlbum`。 |
+| [窗口](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info) | 9.49+ `getWindowInfo()`，9.55+ 新容器可返回 `menuButtons.capsule`。优先避让有效胶囊，否则看 back/me/share。取可见矩形 bottom 与 safeArea.top 最大值，不叠加状态栏。 |
+| [定位](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-location) | 9.49+ `getLocation({ type: 'gcj02' })` 或 wgs84，主动授权、仅单次。坐标可能缺失或为零，用有限数判断，不记录精确位置。 |
+| [振动](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-vibrate)和[陀螺仪](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-gyroscope) | 9.50+ `vibrateShort({ type })` 传 light/medium/heavy，或 `vibrateLong()`。同步 `onGyroscopeChange(fn)` 后异步 `startGyroscope({ interval: 'ui' })`，角速度单位 rad/s。结束时 `stopGyroscope()` 并在 finally 同步 `offGyroscopeChange(fn)`。 |
+| [常亮](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-keep-screen-on) | 9.55+ `setKeepScreenOn({ keepScreenOn: true })`，结束传 false。模拟器不体现实际效果。 |
+| [关注作者](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement) | 关注弹窗已下线，移除相关调用，引导用户使用右上角「更多」中的关注入口。 |

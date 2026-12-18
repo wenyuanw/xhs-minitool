@@ -35,16 +35,18 @@ button {
 }
 
 .app-shell {
-  width: min(100%, 680px);
+  width: 100%;
+  max-width: 680px;
+  min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding:
-    calc(24px + env(safe-area-inset-top))
-    18px
-    calc(32px + env(safe-area-inset-bottom));
+  padding: 88px 18px 32px;
+  padding-top: calc(12px + max(76px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))));
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
 
 .hero {
+  text-align: center;
   padding: 12px 4px 20px;
 }
 
@@ -64,6 +66,7 @@ p {
 
 h1 {
   margin-bottom: 8px;
+  font-size: 30px;
   font-size: clamp(30px, 9vw, 44px);
   line-height: 1.08;
 }
@@ -96,8 +99,8 @@ h2 {
   align-items: center;
 }
 
-.input-row {
-  gap: 10px;
+.input-row > * + *, .section-heading > * + *, .task-item > * + *, .task-label > * + * {
+  margin-left: 10px;
 }
 
 .input-row input {
@@ -126,7 +129,6 @@ h2 {
 
 .section-heading {
   justify-content: space-between;
-  gap: 12px;
 }
 
 .section-heading h2 {
@@ -152,14 +154,12 @@ h2 {
 
 .task-item {
   min-height: 54px;
-  gap: 10px;
   border-top: 1px solid #ededf0;
 }
 
 .task-label {
   min-width: 0;
   flex: 1;
-  gap: 10px;
   padding: 8px 0;
 }
 
@@ -220,5 +220,6 @@ h2 {
 
   #add-button {
     width: 100%;
+    margin: 10px 0 0;
   }
 }
