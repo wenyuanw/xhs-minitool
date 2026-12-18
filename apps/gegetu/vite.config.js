@@ -31,7 +31,4 @@ function inlineSamples() {
 
 export default defineMinitoolConfig({
   plugins: [inlineSamples()],
-  build: {
-    target: 'es2017',
-  },
 });

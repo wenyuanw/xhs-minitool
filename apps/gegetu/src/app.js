@@ -2,7 +2,6 @@ import sampleRaw from "virtual:samples";
 "use strict";
 const $=id=>document.getElementById(id);let items=[];const MAX=12;
 function jpegData(safe){var b64=safe.replace(/-/g,"+").replace(/_/g,"/");var pad=(4-b64.length%4)%4;if(pad)b64+="====".slice(0,pad);return "data:image/jpeg;base64,"+b64}
-const SAMPLES=sampleRaw.map(jpegData);
 const SCAPS=["新鲜排骨热油下锅/煎至两面金黄微焦","加姜蒜 大葱 小米辣 香叶/小火翻炒出香味","倒入2勺生抽 1勺老抽、咖喱/5小块冰糖、黑胡椒翻炒","倒入开水焖煮60min","再倒入年糕、一勺辣椒粉/焖煮至年糕变软","撒上青红椒出锅"];
 const TPLS=[['auto','智能布局'],['g9','九宫格'],['g4','四宫格'],['lbig','左大右小'],['tbig','上大下小'],['long','竖向长图'],['step','步骤图'],['ba','前后对比'],['list','清单合集'],['card','知识卡片'],['mag','杂志拼版'],['pola','拍立得']];
 const TICON={auto:'M3 3h18v8H3zM3 13h8v8H3zM13 13h8v8h-8z',g9:'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18',g4:'M3 3h18v18H3zM12 3v18M3 12h18',lbig:'M3 3h18v18H3zM14 3v18M14 9h7M14 15h7',tbig:'M3 3h18v18H3zM3 13h18M9 13v8M15 13v8',long:'M7 2h10v20H7zM7 9h10M7 15h10',step:'M3 3h18v18H3zM12 3v18M3 12h18M5.5 5.5h1.5M14.5 5.5h1.5M5.5 14.5h1.5M14.5 14.5h1.5',ba:'M3 5h18v14H3zM12 5v14M6 8h2M15 8h3',list:'M3 3h8v7H3zM13 3h8v7h-8zM3 14h8v7H3zM13 14h8v7h-8zM4 12h6M14 12h6',card:'M3 2h18v20H3zM3 7h18M6 10h4v4H6zM12 11h6M6 16h4v4H6zM12 17h6',mag:'M3 3h18v18H3zM15 3v10M15 8h6M3 13h18M10 13v8',pola:'M4 4l11-1 1 13-11 1zM9 14l11-1 1 8-11 1z'};
@@ -61,7 +60,7 @@ function addFiles(files){
   });})).then(function(srcs){ srcs.forEach(function(s){ if(s) addSrc(s); }); });
 }
 function addSrc(src,cap){const L=parseLines(),c0=L[items.length];const it={img:null,src,cap:cap!==undefined?cap:(c0&&c0!='-'?c0:'')};items.push(it);const img=new Image();img.onload=()=>{it.img=img;refresh()};img.onerror=()=>{items.splice(items.indexOf(it),1);refresh()};img.src=src}
-function loadSamples(){if(items.length&&!confirm('用示例替换当前内容？'))return;items=[];$('caps').value='';SAMPLES.forEach((s,i)=>addSrc(s,SCAPS[i]));toast('已载入示例')}
+function loadSamples(){if(items.length&&!confirm('用示例替换当前内容？'))return;items=[];$('caps').value='';sampleRaw.forEach((s,i)=>addSrc(jpegData(s),SCAPS[i]));toast('已载入示例')}
 function syncText(){let a=items.map(i=>i.cap.trim()||'-');while(a.length&&a[a.length-1]=='-')a.pop();const L=parseLines();if(L.length>items.length)a=a.concat(L.slice(items.length));$('caps').value=a.join('\n');lineHint();grow()}
 function parseLines(){return $('caps').value.split('\n').map(s=>s.trim()).filter(Boolean)}
 function applyText(){const L=parseLines();items.forEach((it,i)=>it.cap=(L[i]&&L[i]!='-'&&L[i]!='－')?L[i]:'');lineHint()}
@@ -165,8 +164,9 @@ var busy = false;
 
 function readBuildVersion(options) {
   var env = options && options.miniToolEnv;
-  var value = Number(env && env.buildVersion);
-  return Number.isFinite(value) && value > 0 ? value : 0;
+  var value = env && env.buildVersion;
+  if (typeof value !== "number" && typeof value !== "string") return 0;
+  return /^[1-9]\d{6,}$/.test(String(value)) && Number.isSafeInteger(Number(value)) ? Number(value) : 0;
 }
 
 function getClientVersion() {
@@ -176,7 +176,7 @@ function getClientVersion() {
   if (build || !api || typeof api.getLaunchOptions !== "function") {
     return Promise.resolve(Math.floor(build / 1000));
   }
-  return api.getLaunchOptions().then(function (options) {
+  return Promise.resolve().then(function () { return api.getLaunchOptions(); }).then(function (options) {
     return Math.floor(readBuildVersion(options) / 1000);
   }, function () { return 0; });
 }
@@ -184,7 +184,10 @@ function getClientVersion() {
 function parseStored(data) {
   if (data == null || data === "") return null;
   var obj = typeof data === "string" ? JSON.parse(data) : data;
-  if (!obj || typeof obj !== "object") return null;
+  if (!obj || typeof obj !== "object" || Array.isArray(obj) ||
+      !Object.keys(DEF).some(function (key) { return Object.prototype.hasOwnProperty.call(obj, key); })) {
+    throw new Error("无法识别设置");
+  }
   return obj;
 }
 
@@ -217,7 +220,9 @@ function persistNow(json) {
   var api = window.xhs && window.xhs.miniTool;
   if (storeMode === "native") {
     if (!api || typeof api.setStorage !== "function") return Promise.resolve(false);
-    return api.setStorage({ key: STORE_KEY, data: json }).then(function () { return true; });
+    return api.setStorage({ key: STORE_KEY, data: json }).then(function (res) {
+      return !!res && res.errMsg === "setStorage:ok";
+    });
   }
   if (storeMode === "local") {
     try { localStorage.setItem(STORE_KEY, json); return Promise.resolve(true); }
@@ -242,56 +247,54 @@ function save() {
   schedulePersist();
 }
 
-function initStore() {
-  return getClientVersion().then(function (version) {
-    var api = window.xhs && window.xhs.miniTool;
-    var migrated = false;
-    var chain = Promise.resolve();
-    if (version >= 9460) {
-      if (!api || typeof api.getStorage !== "function" || typeof api.setStorage !== "function") {
-        storeMode = "memory";
-        toast("这个版本暂时存不了设置，刷新后会回到默认样式");
-      } else {
-        storeMode = "native";
-        chain = api.getStorage({ key: STORE_KEY }).then(function (res) {
-          var parsed = parseStored(res && res.data);
-          if (parsed) {
-            if (!dirty) applySettings(parsed);
-          } else if (!dirty) {
-            var legacyObj = null;
-            try { legacyObj = parseStored(readLocalRaw()); }
-            catch (error) { legacyObj = null; }
-            if (legacyObj) { applySettings(legacyObj); migrated = true; }
-          }
-        });
-      }
-    } else {
+async function initStore() {
+  try {
+    const version = await getClientVersion();
+    const api = window.xhs && window.xhs.miniTool;
+    if (!version) {
+      toast("设置仅在本次打开时有效");
+    } else if (version < 9460) {
+      const obj = parseStored(readLocalRaw());
+      if (obj && !dirty) applySettings(obj);
       storeMode = "local";
-      chain = Promise.resolve().then(function () {
-        var obj = null;
-        try { obj = parseStored(readLocalRaw()); }
-        catch (error) { obj = null; }
-        if (obj && !dirty) applySettings(obj);
-      });
+    } else if (!api || typeof api.getStorage !== "function" || typeof api.setStorage !== "function") {
+      toast("存储不可用，设置仅本次有效");
+    } else {
+      const res = await api.getStorage({ key: STORE_KEY });
+      if (!res || res.data === undefined || (res.errMsg && res.errMsg !== "getStorage:ok")) {
+        throw new Error("无法确认设置状态");
+      }
+      const obj = parseStored(res.data);
+      if (obj) {
+        if (!dirty) applySettings(obj);
+        storeMode = "native";
+      } else {
+        const legacy = readLocalRaw();
+        const previous = parseStored(legacy);
+        if (previous && !dirty) applySettings(previous);
+        storeMode = "native";
+        if (previous && !dirty) {
+          // Block queued edits until the old snapshot has been checked.
+          const json = JSON.stringify(S);
+          if (!await persistNow(json)) throw new Error("设置未确认写入");
+          const saved = await api.getStorage({ key: STORE_KEY });
+          if (!saved || saved.data !== json || (saved.errMsg && saved.errMsg !== "getStorage:ok")) {
+            throw new Error("设置未确认迁移");
+          }
+          if (readLocalRaw() === legacy) {
+            try { localStorage.removeItem(STORE_KEY); } catch (error) { /* Keep both copies. */ }
+          }
+        }
+      }
     }
-    return chain.then(function () { return migrated; }, function () {
-      toast("没能读出上次的设置，先用当前样式");
-      return false;
-    });
-  }, function () {
-    storeMode = "local";
-    return false;
-  }).then(function (migrated) {
-    storeReady = true;
-    syncUI();
-    refresh();
-    if (dirty && storeMode !== "memory") schedulePersist();
-    if (!migrated || storeMode !== "native") return;
-    return persistNow(JSON.stringify(S)).then(function (ok) {
-      if (!ok) { toast("设置没有保存成功"); return; }
-      try { localStorage.removeItem(STORE_KEY); } catch (error) {}
-    }, function () { toast("设置没有保存成功"); });
-  });
+  } catch (error) {
+    storeMode = "memory";
+    toast("未能确认原有设置，本次修改仅在当前页面有效");
+  }
+  storeReady = true;
+  syncUI();
+  refresh();
+  if (dirty && storeMode !== "memory") schedulePersist();
 }
 
 function render() {
