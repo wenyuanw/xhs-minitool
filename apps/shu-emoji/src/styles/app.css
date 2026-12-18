@@ -5,7 +5,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../assets/fonts/ZCOOLKuaiLe.woff2') format('woff2');
+  src: url('../assets/fonts/ZCOOLKuaiLe-ui.woff2') format('woff2');
 }
 
 *,
@@ -40,6 +40,7 @@ body {
 }
 
 #app {
+  min-height: 100vh;
   min-height: 100dvh;
   max-width: 440px;
   margin: 0 auto;
@@ -50,12 +51,17 @@ body {
   padding-left: var(--sal);
 }
 
+:root { --safe-top: var(--chrome-top); }
+@supports (padding: max(1px, 2px)) {
+  :root { --safe-top: max(var(--sat), var(--chrome-top)); }
+}
+
 .page {
   /*
    * 顶部：max(系统安全区, 容器顶栏保底) + 设计间距。
    * 避免标题 / 返回 / 收藏顶进状态栏与容器叠层按钮。
    */
-  padding: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top)) var(--page-pad) 28px;
+  padding: calc(var(--safe-top) + var(--page-pad-top)) var(--page-pad) 28px;
   min-height: 55vh;
   animation: page-in 0.4s var(--ease-out);
 }
@@ -553,7 +559,7 @@ button {
   padding: 2px 0 6px;
   position: sticky;
   /* sticky 相对视口，需跟上顶部避让 */
-  top: max(var(--sat), var(--chrome-top));
+  top: var(--safe-top);
   z-index: 8;
   background: linear-gradient(180deg, rgba(255, 247, 250, 0.96) 70%, rgba(255, 247, 250, 0));
   backdrop-filter: blur(8px);

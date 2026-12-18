@@ -87,14 +87,18 @@ export function pickWanderNext(exclude = []) {
   let pool = emojis.filter((item) => !blocked.has(item.emoji));
   if (pool.length === 0) pool = [...emojis];
 
-  const weighted = pool.flatMap((item) => {
+  // Sample by cumulative weight without constructing a duplicate array of emoji.
+  let total = 0;
+  let choice;
+  for (const item of pool) {
     let w = 1;
     if (item.category === '情感表达' || item.category === '视觉美化') w += 2;
     if (item.tone?.some((t) => /温柔|浪漫|治愈|甜美|梦幻|喜爱|喜欢/.test(t))) w += 2;
     if (item.popularity >= 80) w += 1;
-    return Array(w).fill(item);
-  });
-  return weighted[Math.floor(Math.random() * weighted.length)];
+    total += w;
+    if (Math.random() * total < w) choice = item;
+  }
+  return choice;
 }
 
 export function resolveRelated(chars) {

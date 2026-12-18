@@ -53,17 +53,9 @@
    * PC 模拟器多为 0；真机 notch / Home Indicator 才有值。
    */
   --sat: 0px;
-  --sat: constant(safe-area-inset-top, 0px);
-  --sat: env(safe-area-inset-top, 0px);
   --sar: 0px;
-  --sar: constant(safe-area-inset-right, 0px);
-  --sar: env(safe-area-inset-right, 0px);
   --sab: 0px;
-  --sab: constant(safe-area-inset-bottom, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
   --sal: 0px;
-  --sal: constant(safe-area-inset-left, 0px);
-  --sal: env(safe-area-inset-left, 0px);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -78,4 +70,22 @@
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@supports (padding: constant(safe-area-inset-top)) {
+  :root {
+    --sat: constant(safe-area-inset-top);
+    --sar: constant(safe-area-inset-right);
+    --sab: constant(safe-area-inset-bottom);
+    --sal: constant(safe-area-inset-left);
+  }
+}
+
+@supports (padding: env(safe-area-inset-top)) {
+  :root {
+    --sat: env(safe-area-inset-top);
+    --sar: env(safe-area-inset-right);
+    --sab: env(safe-area-inset-bottom);
+    --sal: env(safe-area-inset-left);
+  }
 }

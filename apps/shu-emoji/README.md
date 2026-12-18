@@ -51,10 +51,14 @@ pnpm --filter shu-emoji dev
 | 路由 | Hash Router（`#/`） |
 | 数据 | `src/data/emojis.json`（打包进 JS） |
 | 存储 | IndexedDB：`favorites` / `recent` / `searchHistory` |
-| 字体 | 包内 `ZCOOLKuaiLe.woff2` |
+| 字体 | 包内 `ZCOOLKuaiLe-ui.woff2` |
 | 提交目录 | `xhs-tool/` |
 | 共享构建 | `xhs-minitool-vite-config` / `xhs-minitool-pack` / `xhs-minitool-validate` |
 
 ## 提交包说明
 
 小红书规范见仓库 `.agents/skills/` 与官方小工具指南。
+
+## 更新界面字体
+
+编辑界面文字或表情数据后，使用装有 `fonttools` 和 `brotli` 的 Python 环境运行 `python3 apps/shu-emoji/scripts/subset_font.py`。脚本保留完整字体原件，生成含当前文案和数据用字的 WOFF2 子集。用户输入的其他字符由系统字体补齐。字体授权见 [OFL](src/assets/fonts/OFL.txt)。

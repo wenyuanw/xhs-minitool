@@ -4,7 +4,8 @@ function parseHash() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [pathPart, queryPart = ''] = raw.split('?');
   const path = pathPart.startsWith('/') ? pathPart : `/${pathPart}`;
-  const query = Object.fromEntries(new URLSearchParams(queryPart));
+  const query = Object.create(null);
+  new URLSearchParams(queryPart).forEach((value, key) => { query[key] = value; });
   return { path, query, raw };
 }
 

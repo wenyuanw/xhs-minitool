@@ -1,7 +1,7 @@
 import { searchBoxHtml, bindSearchBox } from '../components/search-box.js';
 import { navigate } from '../router.js';
 import { CATEGORIES, SUGGEST_KEYWORDS, getByEmoji } from '../lib/search.js';
-import { getFavorites, getRecent, getSearchHistory, pushSearchHistory } from '../lib/db.js';
+import { getFavorites, getRecent, getSearchHistory } from '../lib/db.js';
 import { burstSparkles } from '../components/sparkle.js';
 import { CATEGORY_EMOJIS, icon } from '../components/icons.js';
 import { emojiPillHtml } from '../components/emoji-tile.js';
@@ -132,9 +132,8 @@ export async function renderHome(root) {
   `;
 
   bindSearchBox(root, {
-    onSubmit: async (q) => {
+    onSubmit: (q) => {
       if (!q) return;
-      await pushSearchHistory(q);
       navigate(`/search?q=${encodeURIComponent(q)}`);
     },
   });
@@ -153,9 +152,8 @@ export async function renderHome(root) {
   });
 
   root.querySelectorAll('[data-q]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       const q = btn.dataset.q;
-      await pushSearchHistory(q);
       navigate(`/search?q=${encodeURIComponent(q)}`);
     });
   });

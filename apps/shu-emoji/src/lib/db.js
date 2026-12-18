@@ -1,3 +1,5 @@
+import { showToast } from '../components/toast.js';
+
 const DB_NAME = 'shu-emoji-db';
 const DB_VERSION = 1;
 
@@ -8,6 +10,19 @@ const STORES = {
 };
 
 let dbPromise = null;
+const sessionStores = new Map();
+
+// Embedded browsers may block IndexedDB. Keep the UI usable without persisting elsewhere.
+function sessionStore(name) {
+  if (!sessionStores.has(name)) sessionStores.set(name, new Map());
+  const rows = sessionStores.get(name);
+  return {
+    getAll: () => Array.from(rows.values()),
+    get: (id) => rows.get(id),
+    put: (item) => rows.set(name === STORES.searchHistory ? item.query : item.emoji, item),
+    delete: (id) => rows.delete(id),
+  };
+}
 
 function openDb() {
   if (dbPromise) return dbPromise;
@@ -27,6 +42,9 @@ function openDb() {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+  }).catch(() => {
+    showToast('存储不可用，收藏与记录仅在本次打开时有效', 3500);
+    return null;
   });
   return dbPromise;
 }
@@ -41,11 +59,12 @@ function txDone(tx) {
 
 async function withStore(storeName, mode, fn) {
   const db = await openDb();
+  if (!db) return fn(sessionStore(storeName));
   const tx = db.transaction(storeName, mode);
   const store = tx.objectStore(storeName);
   const result = fn(store);
-  await txDone(tx);
-  return result;
+  const [value] = await Promise.all([mode === 'readonly' ? requestToPromise(result) : result, txDone(tx)]);
+  return value;
 }
 
 function requestToPromise(request) {
@@ -57,14 +76,14 @@ function requestToPromise(request) {
 
 export async function getFavorites() {
   const rows = await withStore(STORES.favorites, 'readonly', (store) =>
-    requestToPromise(store.getAll()),
+    store.getAll(),
   );
   return rows.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
 }
 
 export async function isFavorite(emoji) {
   const row = await withStore(STORES.favorites, 'readonly', (store) =>
-    requestToPromise(store.get(emoji)),
+    store.get(emoji),
   );
   return Boolean(row);
 }
@@ -80,7 +99,7 @@ export async function toggleFavorite(emoji) {
 
 export async function getRecent(limit = 20) {
   const rows = await withStore(STORES.recent, 'readonly', (store) =>
-    requestToPromise(store.getAll()),
+    store.getAll(),
   );
   return rows.sort((a, b) => (b.usedAt || 0) - (a.usedAt || 0)).slice(0, limit);
 }
@@ -101,7 +120,7 @@ export async function pushRecent(emoji) {
 
 export async function getSearchHistory(limit = 8) {
   const rows = await withStore(STORES.searchHistory, 'readonly', (store) =>
-    requestToPromise(store.getAll()),
+    store.getAll(),
   );
   return rows.sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, limit);
 }
