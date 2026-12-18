@@ -211,7 +211,7 @@ async function handleAction(button) {
   } else if (action === 'help') {
     openModal(`<div class="dialog-icon">${icon('board')}</div><h2>怎么漂</h2><div class="help-steps"><p>左右拖动，转向</p><p>靠近或轻点，拾取</p><p>轻点小桨，划水</p><p>在发光水流里划桨，顺流滑行</p><p>挑战漂流有三颗心，硬碰撞扣一颗</p></div><button class="secondary" data-action="close-modal">知道了</button>`);
   } else if (action === 'storage-info') {
-    const storageState = storage.backend === 'browser-fallback' ? '原生存储暂时不可用。<br>当前已改用兼容存储。<br>清理缓存可能丢失记录。' : storage.writable ? '进度自动保存在本机。<br>关闭后从路线图出发。<br>清理缓存可能丢失记录。' : '暂时无法读取存档。<br>旧记录未被覆盖。';
+    const storageState = storage.writable ? '进度自动保存在本机。<br>关闭后从路线图出发。<br>清理缓存可能丢失记录。' : '暂时无法读取存档。<br>旧记录未被覆盖。';
     openModal(`<div class="dialog-icon">${icon('book')}</div><h2>旅程存档</h2><p id="storage-state">${storageState}</p><button class="secondary" data-action="retry-storage">${storage.writable ? '重试保存' : '重新读取'}</button><button class="text-button" data-action="close-modal">返回</button>`);
   } else if (action === 'storage-debug-tap') {
     const now = Date.now();

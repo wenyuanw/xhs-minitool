@@ -51,8 +51,9 @@ function bounded(promise) {
   });
 }
 function readBuildVersion(options) {
-  const build = Number(options && options.miniToolEnv && options.miniToolEnv.buildVersion);
-  return Number.isFinite(build) && build > 0 ? build : 0;
+  const build = options && options.miniToolEnv && options.miniToolEnv.buildVersion;
+  if (typeof build !== 'number' && typeof build !== 'string') return 0;
+  return /^[1-9]\d{6,}$/.test(String(build)) && Number.isSafeInteger(Number(build)) ? Number(build) : 0;
 }
 function errorDetails(error) {
   if (!error) return { message: '未知错误' };
@@ -96,24 +97,27 @@ export function createStorage(env, notify = () => {}) {
     const current = env.xhs && env.xhs.miniTool;
     return apiNames.reduce((result, name) => { result[name] = !!current && typeof current[name] === 'function'; return result; }, {});
   }
-  function readPendingFallback() {
-    try {
-      const raw = env.localStorage.getItem(FALLBACK_KEY);
-      if (!raw) return null;
-      const envelope = JSON.parse(raw);
+  function readLegacy() {
+    const pending = env.localStorage.getItem(FALLBACK_KEY);
+    if (pending !== null) {
+      const envelope = JSON.parse(pending);
       if (!envelope || envelope.schema !== 1 || typeof envelope.deleted !== 'boolean') throw new Error('兼容存档标记无效');
-      if (!envelope.deleted) envelope.data = validate(envelope.data);
-      return envelope;
-    } catch (error) {
-      record('fallback.read.fail', errorDetails(error));
-      return null;
+      return envelope.deleted ? defaults() : validate(envelope.data);
     }
+    const raw = env.localStorage.getItem(KEY);
+    return raw === null ? null : validate(JSON.parse(raw));
   }
-  function writePendingFallback(data, deleted = false) {
-    const envelope = { schema: 1, savedAt: new Date().toISOString(), deleted };
-    if (!deleted) envelope.data = data;
-    env.localStorage.setItem(FALLBACK_KEY, JSON.stringify(envelope));
-    return envelope;
+  async function writeNative(serialized) {
+    const response = await api.setStorage({ key: KEY, data: serialized });
+    if (!response || response.errMsg !== 'setStorage:ok') throw response || new Error('写入未确认');
+    return response;
+  }
+  async function readNative() {
+    const response = await bounded(api.getStorage({ key: KEY }));
+    if (!response || response.data === undefined || (response.errMsg && response.errMsg !== 'getStorage:ok')) {
+      throw response || new Error('读取未确认');
+    }
+    return response.data;
   }
   function clearBrowserCopies() {
     try { env.localStorage.removeItem(FALLBACK_KEY); } catch { /* Native copy is authoritative. */ }
@@ -153,79 +157,51 @@ export function createStorage(env, notify = () => {}) {
     record('version.detected', { buildVersion: buildVersion || '未获取', clientVersion: detectedClientVersion || '未知', source: versionSource });
     if (version.error) record('version.error', version.error);
     api = env.xhs && env.xhs.miniTool;
-    backend = detectedClientVersion >= 9460 ? 'native' : 'browser';
+    backend = !detectedClientVersion ? 'memory' : detectedClientVersion >= 9460 ? 'native' : 'browser';
     record('backend.selected', { backend, api: apiNames.filter(name => typeof (api && api[name]) === 'function').join(',') || '无' });
+    let value = defaults(), source = '新存档';
     try {
-      let data, source = '新存档';
+      if (backend === 'memory') throw new Error('客户端版本未知');
       if (backend === 'native') {
         if (!api || !['getStorage', 'setStorage', 'getStorageInfo', 'removeStorage'].every(k => typeof api[k] === 'function')) throw new Error('当前容器存储接口不完整');
-        const pending = readPendingFallback();
-        if (pending) {
-          try {
-            let response;
-            if (pending.deleted) response = await bounded(api.removeStorage({ key: KEY }));
-            else response = await bounded(api.setStorage({ key: KEY, data: pending.data }));
-            data = pending.deleted ? defaults() : pending.data;
-            source = pending.deleted ? '兼容存储重置已同步原生' : '兼容存档已恢复原生';
-            clearBrowserCopies();
-            record('fallback.sync.ok', { deleted: pending.deleted, errMsg: response && response.errMsg ? response.errMsg : '未返回' });
-          } catch (error) {
-            backend = 'browser-fallback';
-            data = pending.deleted ? defaults() : pending.data;
-            source = pending.deleted ? '兼容存储重置待同步' : '兼容存档待同步';
-            record('fallback.sync.fail', Object.assign({ deleted: pending.deleted }, errorDetails(error)));
-            notify('原生存储仍不可用，已从兼容存储恢复进度。');
-          }
+        const info = await bounded(api.getStorageInfo());
+        if (!info || !Array.isArray(info.keys) || (info.errMsg && info.errMsg !== 'getStorageInfo:ok')) throw new Error('无法确认原生存档状态');
+        record('native.info.ok', { keyCount: info.keys.length, hasSave: info.keys.includes(KEY), usedBytes: info.usedBytes, limitBytes: info.limitBytes });
+        if (info.keys.includes(KEY)) {
+          // Neither an old pending write nor a pending reset may replace an existing native save.
+          const raw = await readNative();
+          if (raw === null || raw === '') throw new Error('存档列表与读取结果不一致');
+          value = validate(typeof raw === 'string' ? JSON.parse(raw) : raw);
+          source = '原生存档';
         } else {
-          const info = await bounded(api.getStorageInfo());
-          if (!info || !Array.isArray(info.keys)) throw new Error('无法确认原生存档状态');
-          record('native.info.ok', { keyCount: info.keys.length, hasSave: info.keys.includes(KEY), currentSize: info.currentSize === undefined ? '未返回' : info.currentSize, limitSize: info.limitSize === undefined ? '未返回' : info.limitSize });
-          if (info.keys.includes(KEY)) { data = (await bounded(api.getStorage({ key: KEY }))).data; source = '原生存档'; }
-          else {
-            let old;
-            try { old = env.localStorage.getItem(KEY); } catch { old = null; }
-            if (old) {
-              data = validate(JSON.parse(old));
-              try {
-                const response = await bounded(api.setStorage({ key: KEY, data }));
-                record('migration.write.ok', { errMsg: response && response.errMsg ? response.errMsg : '未返回', characters: old.length });
-                try { env.localStorage.removeItem(KEY); } catch { /* Native copy is authoritative. */ }
-                source = '浏览器存档迁移';
-              } catch (error) {
-                writePendingFallback(data);
-                backend = 'browser-fallback';
-                source = '兼容存档迁移待同步';
-                record('migration.native.fail', errorDetails(error));
-                notify('原生存储写入失败，已改用兼容存储。');
-              }
-            }
+          const old = readLegacy();
+          if (old) {
+            value = old;
+            const serialized = JSON.stringify(value);
+            await bounded(writeNative(serialized));
+            if (await readNative() !== serialized) throw new Error('迁移回读不一致');
+            clearBrowserCopies();
+            record('migration.verified', { characters: serialized.length });
+            source = '浏览器存档迁移';
           }
         }
       } else {
-        const pending = readPendingFallback();
-        if (pending) {
-          backend = 'browser-fallback';
-          data = pending.deleted ? defaults() : pending.data;
-          source = pending.deleted ? '兼容存储重置' : '兼容存档';
-        } else {
-          const raw = env.localStorage.getItem(KEY);
-          if (raw !== null) { data = JSON.parse(raw); source = '浏览器存档'; }
-        }
+        value = readLegacy() || defaults();
+        source = '低版本浏览器存档';
       }
-      const value = data === undefined ? defaults() : validate(data);
       writable = true;
       record('load.ok', { backend, source });
       return value;
     } catch (error) {
       record('load.fail', Object.assign({ backend }, errorDetails(error)));
-      notify('存档暂未读入，本次只在内存中游玩。可在设置里重试。');
-      return defaults();
+      notify('未能确认存档，本次只在内存中游玩。可在设置里重试。');
+      return value;
     }
   }
   function write(data) {
-    let serialized, snapshot;
+    let serialized;
     const id = ++writeId;
-    try { serialized = JSON.stringify(data); snapshot = JSON.parse(serialized); }
+    try { serialized = JSON.stringify(data); }
     catch (error) {
       record('write.serialize.fail', Object.assign({ id }, errorDetails(error)));
       notify('这次进度未保存，请在设置里重试保存。');
@@ -239,24 +215,15 @@ export function createStorage(env, notify = () => {}) {
       try {
         // Keep writes strictly ordered; never race a timed-out native mutation.
         let response;
-        if (backend === 'native') response = await api.setStorage({ key: KEY, data: snapshot });
-        else if (backend === 'browser-fallback') writePendingFallback(snapshot);
-        else env.localStorage.setItem(KEY, JSON.stringify(snapshot));
+        if (backend === 'native') response = await writeNative(serialized);
+        else {
+          env.localStorage.setItem(KEY, serialized);
+          env.localStorage.removeItem(FALLBACK_KEY);
+        }
         record('write.ok', { id, backend, errMsg: response && response.errMsg ? response.errMsg : '未返回' });
         return true;
       } catch (error) {
         record('write.fail', Object.assign({ id, backend }, errorDetails(error)));
-        if (backend === 'native') {
-          try {
-            writePendingFallback(snapshot);
-            backend = 'browser-fallback';
-            record('fallback.write.ok', { id, backend, characters: serialized.length });
-            notify('原生存储失败，已改用兼容存储。清理缓存仍可能丢失记录。');
-            return true;
-          } catch (fallbackError) {
-            record('fallback.write.fail', Object.assign({ id }, errorDetails(fallbackError)));
-          }
-        }
         notify('这次进度未保存，请在设置里重试保存。');
         return false;
       } finally { pendingWrites--; }
@@ -267,46 +234,20 @@ export function createStorage(env, notify = () => {}) {
     await queue;
     record('reset.start', { backend });
     try {
+      if (backend === 'memory') throw new Error('无法确认存档位置');
       if (backend === 'native') {
-        if (!api || typeof api.removeStorage !== 'function') throw new Error('unavailable');
-        try {
-          const response = await api.removeStorage({ key: KEY });
-          record('reset.native.ok', { errMsg: response && response.errMsg ? response.errMsg : '未返回' });
-          clearBrowserCopies();
-        } catch (error) {
-          record('reset.native.fail', errorDetails(error));
-          writePendingFallback(null, true);
-          try { env.localStorage.removeItem(KEY); } catch { /* Tombstone remains authoritative. */ }
-          backend = 'browser-fallback';
-          writable = true;
-          record('fallback.reset.ok', { backend });
-          notify('原生存储暂时无法清空，已在兼容存储记录重置。');
-          return true;
-        }
-      } else if (backend === 'browser-fallback') {
-        let nativeRemoved = false;
-        if (api && typeof api.removeStorage === 'function' && detectedClientVersion >= 9460) {
-          try {
-            const response = await api.removeStorage({ key: KEY });
-            nativeRemoved = true;
-            record('reset.native.ok', { errMsg: response && response.errMsg ? response.errMsg : '未返回' });
-          } catch (error) { record('reset.native.fail', errorDetails(error)); }
-        }
-        if (nativeRemoved) { clearBrowserCopies(); backend = 'native'; }
-        else {
-          writePendingFallback(null, true);
-          try { env.localStorage.removeItem(KEY); } catch { /* Tombstone remains authoritative. */ }
-        }
-      } else {
-        env.localStorage.removeItem(KEY);
-        try { env.localStorage.removeItem(FALLBACK_KEY); } catch { /* No pending native fallback. */ }
+        const response = await api.removeStorage({ key: KEY });
+        if (!response || response.errMsg !== 'removeStorage:ok') throw response || new Error('清空未确认');
+        record('reset.native.ok', { errMsg: response.errMsg });
       }
+      env.localStorage.removeItem(KEY);
+      env.localStorage.removeItem(FALLBACK_KEY);
       writable = true;
       record('reset.ok', { backend });
       return true;
     } catch (error) {
       record('reset.fail', Object.assign({ backend }, errorDetails(error)));
-      notify('未能清空存档，原有记录已保留。');
+      notify('未能确认存档已清空，请重新读取。');
       return false;
     }
   }

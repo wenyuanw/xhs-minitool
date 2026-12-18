@@ -37,3 +37,20 @@
 .page{padding-top:96px}.home-brand{padding-top:104px}.game-page{--game-ui-top:100px}.sound-fab{top:102px}.sound-fab.in-game{top:162px}
 @supports(padding-top:max(0px,1px)){.page{padding-top:calc(max(76px,var(--safe-area-inset-top,env(safe-area-inset-top,0px))) + 20px)}.home-brand{padding-top:calc(max(76px,var(--safe-area-inset-top,env(safe-area-inset-top,0px))) + 28px)}.game-page{--game-ui-top:calc(max(76px,var(--safe-area-inset-top,env(safe-area-inset-top,0px))) + 24px)}}
 @supports(top:max(0px,1px)){.sound-fab{top:calc(max(76px,var(--safe-area-inset-top,env(safe-area-inset-top,0px))) + 26px)}.sound-fab.in-game{top:calc(max(76px,var(--safe-area-inset-top,env(safe-area-inset-top,0px))) + 86px)}}
+
+/* Leave room below the scene for rewards and the postcard controls. */
+.result-page:not(.challenge-result) .result-ticket canvas {
+  max-height: 23vh;
+  object-fit: cover;
+  object-position: 50% 65%;
+}
+.result-page:not(.challenge-result) .result-metrics { margin: 14px 0; }
+.result-page:not(.challenge-result) .result-ticket { margin-bottom: 20px; }
+@media (max-height: 700px) {
+  .result-page:not(.challenge-result) .page-head { margin: 0 0 10px; }
+  .result-page:not(.challenge-result) .page-head .header-sprig,
+  .result-page:not(.challenge-result) .page-head:after { display: none; }
+  .result-page:not(.challenge-result) .result-ticket h2 { margin: 10px 8px 6px; }
+  .result-page:not(.challenge-result) .result-stars { margin: 6px 0; }
+  .result-page:not(.challenge-result) .result-metrics { margin: 8px 0; }
+}

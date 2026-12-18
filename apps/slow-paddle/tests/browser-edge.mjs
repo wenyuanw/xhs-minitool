@@ -20,6 +20,8 @@ const launchOptions={headless:true};if(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABL
 const browser=await chromium.launch(launchOptions);const checks=[],errors=[];
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ // Exercise the pre-9.46 compatibility path explicitly.
+ await page.addInitScript(() => { window.xhs = { launchOptions: { miniToolEnv: { buildVersion: 9459999 } } }; });
  await page.clock.install({time:new Date('2026-09-16T12:00:00Z')});await page.clock.pauseAt(new Date('2026-09-16T12:00:01Z'));
  await page.goto(url);await page.locator('.home-brand').waitFor();await page.clock.runFor(100);
  await page.screenshot({path:resolve(artifacts,'01-home.png')});
@@ -47,19 +49,19 @@ try{
  await context.close();
  // Corrupt store: do not overwrite on play, can reset only after confirmation.
  const broken=await browser.newContext({viewport:{width:320,height:568}});const p=await broken.newPage();
- await p.addInitScript(()=>{localStorage.setItem('slow-paddle-save-v1','broken');localStorage.setItem('unrelated','keep')});
+ await p.addInitScript(()=>{window.xhs={launchOptions:{miniToolEnv:{buildVersion:9459999}}};localStorage.setItem('slow-paddle-save-v1','broken');localStorage.setItem('unrelated','keep')});
  await p.goto(url);await p.locator('.home-brand').waitFor();await p.locator('[data-action="settings"]').click();await p.locator('[data-action="storage-info"]').click();assert.match(await p.locator('#storage-state').textContent(),/无法读取/);await p.locator('[data-action="close-modal"]').click();
  await p.locator('[data-action="reset"]').click();await p.locator('[data-action="close-modal"]').click();assert.equal(await p.evaluate(()=>localStorage.getItem('slow-paddle-save-v1')),'broken');
  await p.locator('[data-action="reset"]').click();await p.locator('[data-action="confirm-reset"]').click();await p.locator('.home-brand').waitFor();assert.equal(await p.evaluate(()=>localStorage.getItem('slow-paddle-save-v1')),null);assert.equal(await p.evaluate(()=>localStorage.getItem('unrelated')),'keep');checks.push('corrupt-save UI protects old data; reset cancellation and game-key-only reset verified');await broken.close();
  // Actual UI startup with asynchronous native bridge mock.
  const native=await browser.newContext({viewport:{width:430,height:932}});const np=await native.newPage();const saved=defaults();saved.visited=true;saved.completed=6;saved.shells=100;saved.characters=[0,1,2,3,4,5];saved.discovered=Array.from({length:24},(_,i)=>i);saved.best=Array.from({length:6},()=>({stars:3,count:20}));
- await np.addInitScript(({saved,key})=>{window.__store={[key]:saved};window.xhs={miniTool:{getLaunchOptions:async()=>({miniToolEnv:{buildVersion:9462004}}),getStorageInfo:async()=>({keys:Object.keys(window.__store)}),getStorage:async({key})=>({data:window.__store[key]}),setStorage:async({key,data})=>{window.__store[key]=data},removeStorage:async({key})=>{delete window.__store[key]}}}},{saved,key:KEY});
+ await np.addInitScript(({saved,key})=>{window.__store={[key]:JSON.stringify(saved)};window.xhs={miniTool:{getLaunchOptions:async()=>({miniToolEnv:{buildVersion:9462004}}),getStorageInfo:async()=>({keys:Object.keys(window.__store)}),getStorage:async({key})=>({data:window.__store[key]}),setStorage:async({key,data})=>{window.__store[key]=data;return {errMsg:'setStorage:ok'}},removeStorage:async({key})=>{delete window.__store[key];return {errMsg:'removeStorage:ok'}}}}},{saved,key:KEY});
  await np.goto(url);await np.locator('.route-map').waitFor();assert.equal(await np.locator('.route-stop:disabled').count(),0);
  await np.locator('[data-action="atlas"]').click();await np.screenshot({path:resolve(artifacts,'07-atlas.png')});
  await np.locator('[data-action="map"]').click();await np.locator('[data-action="settings"]').click();await np.locator('[data-action="storage-info"]').click();assert.match(await np.locator('#storage-state').textContent(),/保存在本机/);await np.locator('[data-action="close-modal"]').click();
  for(let i=0;i<7;i++)await np.locator('[data-action="storage-debug-tap"]').click();
  await np.locator('#storage-debug-output').waitFor();const debugText=await np.locator('#storage-debug-output').textContent();assert.match(debugText,/buildVersion：9462004/);assert.match(debugText,/实际后端：native/);assert.match(debugText,/setStorage：可用/);await np.screenshot({path:resolve(artifacts,'storage-debug.png')});await np.locator('[data-action="close-modal"]').click();checks.push('seven taps on author credit reveal native storage diagnostics');
- await np.locator('[data-theme="night"]').click();assert.equal(await np.evaluate(key=>window.__store[key].settings.theme,KEY),'night');
+ await np.locator('[data-theme="night"]').click();assert.equal(await np.evaluate(key=>JSON.parse(window.__store[key]).settings.theme,KEY),'night');
  await np.locator('[data-action="map"]').click();await np.locator('[data-action="free"]').click();await np.locator('[data-action="resume"]').click();await np.waitForTimeout(2000);await np.screenshot({path:resolve(artifacts,'08-free-night.png')});
  await np.setViewportSize({width:320,height:568});await np.screenshot({path:resolve(artifacts,'viewport-320x568.png')});
  checks.push('native 9.46.2 async-version mock restores all collections and persists settings');

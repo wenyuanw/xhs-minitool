@@ -9,6 +9,8 @@ const url=pathToFileURL(resolve(root,'xhs-tool/index.html')).href;
 const browser=await chromium.launch({headless:true});const checks=[],errors=[];
 try {
  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ // Exercise the pre-9.46 compatibility path explicitly.
+ await page.addInitScript(() => { window.xhs = { launchOptions: { miniToolEnv: { buildVersion: 9459999 } } }; });
  await page.clock.install({time:new Date('2026-09-16T12:00:00Z')});await page.clock.pauseAt(new Date('2026-09-16T12:00:01Z'));
  await page.goto(url);await page.locator('.home-brand').waitFor();await page.clock.runFor(100);
  assert.equal(await page.locator('[data-action="free"]').isEnabled(),true);
@@ -47,7 +49,7 @@ try {
  await context.close();
  // Match the user's second-level scene and desktop/mobile viewport proportions.
  const exact=await browser.newContext({viewport:{width:460,height:838}});const ep=await exact.newPage();const fixture=defaults();fixture.visited=true;fixture.tutorialSeen=true;fixture.completed=1;fixture.best[0]={stars:1,count:3};
- await ep.addInitScript(save=>localStorage.setItem('slow-paddle-save-v1',JSON.stringify(save)),fixture);
+ await ep.addInitScript(save=>{window.xhs={launchOptions:{miniToolEnv:{buildVersion:9459999}}};localStorage.setItem('slow-paddle-save-v1',JSON.stringify(save))},fixture);
  await ep.clock.install({time:new Date('2026-09-16T12:00:00Z')});await ep.clock.pauseAt(new Date('2026-09-16T12:00:01Z'));
  await ep.goto(url);await ep.locator('.route-map').waitFor();await ep.locator('[data-action="level"][data-id="1"]').click();await ep.clock.runFor(18000);
  await ep.screenshot({path:resolve(out,'immersive-reed-bay.png')});

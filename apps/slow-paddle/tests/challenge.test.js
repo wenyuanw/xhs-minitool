@@ -78,7 +78,9 @@ test('best distance survives reload, never decreases, and old saves retain their
   const save = validate(old); assert.equal(save.challengeBest, 0); assert.equal(save.completed, 3);
   for (const distance of [500, 250, 500, NaN, -1]) applyResult(save, { mode: 'free', distance, found: [] });
   assert.equal(save.challengeBest, 500); assert.equal(save.completed, 3);
-  let raw = null; const env = { localStorage: { getItem: () => raw, setItem: (_, v) => { raw = v; } } };
+  const data = new Map();
+  const env = { xhs: { launchOptions: { miniToolEnv: { buildVersion: 9459999 } } },
+    localStorage: { getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k) } };
   const store = createStorage(env); await store.load(); await store.write(save);
   assert.equal((await createStorage(env).load()).challengeBest, 500);
   const r = createRun(0, 'free'); r.distance = 2003.9; r.status = 'paused';

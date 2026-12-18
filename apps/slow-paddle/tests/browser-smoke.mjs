@@ -16,6 +16,8 @@ page.on('pageerror',e=>errors.push(e.message));
 page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
 const click = action=>page.locator(`[data-action="${action}"]`).click();
 const screenshot = name=>page.screenshot({path:resolve(artifacts,name+'.png')});
+// Exercise the pre-9.46 compatibility path explicitly.
+await page.addInitScript(() => { window.xhs = { launchOptions: { miniToolEnv: { buildVersion: 9459999 } } }; });
 await page.clock.install({time:new Date('2026-09-16T12:00:00Z')});
 await page.clock.pauseAt(new Date('2026-09-16T12:00:01Z'));
 await page.goto(url);await page.locator('.home-brand').waitFor();await page.clock.runFor(100);
