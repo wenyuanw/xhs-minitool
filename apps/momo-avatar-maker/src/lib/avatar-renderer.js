@@ -44,11 +44,16 @@ export async function drawAvatar(canvas, state, options) {
   await drawMomoSvg(ctx, layout, partFills);
 }
 
+const cache = new WeakMap();
 function buildLookups(options) {
-  return {
-    palette: Object.fromEntries(options.palette.map((item) => [item.id, item])),
-    backgrounds: Object.fromEntries((options.backgrounds || []).map((item) => [item.id, item]))
-  };
+  if (!cache.has(options)) {
+    const palette = Object.create(null);
+    const backgrounds = Object.create(null);
+    for (const item of options.palette) palette[item.id] = item;
+    for (const item of options.backgrounds || []) backgrounds[item.id] = item;
+    cache.set(options, { palette, backgrounds });
+  }
+  return cache.get(options);
 }
 
 export function resolvePartFills(partColors, paletteLookup) {
@@ -66,8 +71,7 @@ export function resolvePartDisplayHex(partId, value, options) {
     const bg = options.backgrounds?.find((item) => item.id === value);
     if (bg) return bg.palette[1] || bg.palette[0];
   }
-  const paletteLookup = Object.fromEntries(options.palette.map((item) => [item.id, item]));
-  return paletteLookup[value]?.color || value;
+  return buildLookups(options).palette[value]?.color || value;
 }
 
 function resolveBackground(value, backgroundLookup) {

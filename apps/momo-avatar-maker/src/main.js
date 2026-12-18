@@ -1,7 +1,6 @@
 import './styles/app.css';
 import avatarOptions from './data/avatar-options.json';
 import { drawAvatar, renderAvatarToDataUrl } from './lib/avatar-renderer.js';
-import { saveStoredState } from './lib/storage.js';
 import { renderEditor } from './pages/editor.js';
 import { renderResult } from './pages/result.js';
 import { navigate, onRoute, startRouter } from './router.js';
@@ -18,9 +17,8 @@ function createRandomState() {
 
 let state = createRandomState();
 
-function saveAndClearResult(next) {
+function updateEditorState(next) {
   state = { ...next, resultImage: '' };
-  saveStoredState(state);
 }
 
 async function refreshPreview() {
@@ -45,7 +43,7 @@ function createContext() {
     actions: {
       goEditor: () => navigate('/editor'),
       setPartColor(partId, color, remount) {
-        saveAndClearResult({
+        updateEditorState({
           ...state,
           partColors: { ...state.partColors, [partId]: color }
         });
@@ -56,13 +54,12 @@ function createContext() {
         return refreshPreview();
       },
       randomizeCurrent() {
-        saveAndClearResult(createRandomState());
+        updateEditorState(createRandomState());
         rerender();
       },
       async generateResult() {
         const resultImage = await renderAvatarToDataUrl(state, avatarOptions);
         state = { ...state, resultImage };
-        saveStoredState(state);
         navigate('/result');
       }
     }

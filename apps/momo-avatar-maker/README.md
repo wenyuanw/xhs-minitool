@@ -2,9 +2,9 @@
 
 DIY 你的 momo 风格头像
 
-离线可用的 momo 风格头像生成器，可模板 DIY，也可上传图片装饰
+离线可用的 momo 风格头像生成器，可随机生成，也可逐项调整配色
 
-这是一个用脚手架创建的小红书小工具项目。打开后已经有一个能跑的示例页面（带 logo 和点击计数），你可以在此基础上改成自己的功能。
+编辑和生成均在本机完成，不写入浏览器存储。支持[保存媒体到相册](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-media)的客户端可点「保存到相册」，其他环境保留长按图片保存。
 
 ## 快速开始
 
@@ -41,5 +41,5 @@ pnpm validate  # 上传前检查（推荐）
 ## 更多说明
 
 - 平台能做什么 / 不能做什么：看项目里的 `.agents/skills/xiaohongshu-mini-tool-dev/`
-- [官方开发者文档与能力清单](https://miniapp-sandbox.xiaohongshu.com/minitool/doc)：保存图片、发笔记、Storage API 与版本限制
+- [官方开发者文档与能力清单](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)：保存图片、发笔记、Storage API 与版本限制
 - [脚手架使用文档](https://xhs-minitool.wenyuanw.me/docs/getting-started/)

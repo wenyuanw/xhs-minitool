@@ -40,6 +40,7 @@ button {
 }
 
 #app {
+  min-height: 100vh;
   min-height: 100dvh;
   max-width: 420px;
   margin: 0 auto;
@@ -49,9 +50,14 @@ button {
   padding-left: var(--sal);
 }
 
+:root { --safe-top: var(--chrome-top); }
+@supports (padding: max(1px, 2px)) {
+  :root { --safe-top: max(var(--sat), var(--chrome-top)); }
+}
+
 .page {
   min-height: 100%;
-  padding: calc(max(var(--sat), var(--chrome-top)) + var(--page-pad-top)) var(--page-pad) 16px;
+  padding: calc(var(--safe-top) + var(--page-pad-top)) var(--page-pad) 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
