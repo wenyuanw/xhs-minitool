@@ -13,6 +13,7 @@
   },
   "files": [
     "bin",
+    "audit_artifact.mjs",
     "index.js"
   ],
   "dependencies": {

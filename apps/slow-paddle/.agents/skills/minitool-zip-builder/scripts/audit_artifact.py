@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import sys
+import stat
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -60,8 +61,25 @@ def read_zip(path: Path) -> tuple[list[tuple[str, int]], list[str], list[str]]:
         )
 
     with zipfile.ZipFile(path) as archive:
-        infos = [info for info in archive.infolist() if not info.is_dir()]
-        entries = [(info.filename, info.file_size) for info in infos]
+        infos = archive.infolist()
+        if len(infos) > 2000:
+            errors.append("ZIP exceeds 2000 entries")
+        if sum(info.file_size for info in infos) > 30 * MIB:
+            errors.append("uncompressed ZIP exceeds 30 MiB")
+        names = archive.namelist()
+        if "index.html" not in names or sum(n.lower().endswith(".html") for n in names) != 1:
+            errors.append("ZIP requires a single root index.html")
+        if len(set(names)) != len(names):
+            errors.append("duplicate ZIP entries")
+        for info in infos:
+            name = info.filename
+            if (name.startswith("/") or "\\" in name or name[1:2] == ":"
+                    or {"..", ".git", "node_modules"}.intersection(name.split("/"))
+                    or name.lower().endswith(".map") or stat.S_ISLNK(info.external_attr >> 16)):
+                errors.append(f"invalid ZIP entry: {name}")
+        if not errors and archive.testzip():
+            errors.append("ZIP integrity check failed")
+        entries = [(info.filename, info.file_size) for info in infos if not info.is_dir()]
     return entries, errors, warnings
 
 
@@ -87,7 +105,7 @@ def main() -> int:
         else:
             print(f"ERROR: expected a directory or zip file: {path}")
             return 2
-    except (OSError, zipfile.BadZipFile) as exc:
+    except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
         print(f"ERROR: cannot inspect {path}: {exc}")
         return 2
 

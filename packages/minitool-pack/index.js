@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -20,6 +21,7 @@ import {
 } from 'node:fs';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { validateMinitool } from 'xhs-minitool-validate';
+import { auditZip } from './audit_artifact.mjs';
 
 const ALLOWED = new Set([
   '.html',
@@ -40,7 +42,8 @@ function walk(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
-    const st = statSync(path);
+    const st = lstatSync(path);
+    if (st.isSymbolicLink()) throw new Error('提交目录不允许符号链接 ' + path);
     if (st.isDirectory()) out.push(...walk(path));
     else out.push(path);
   }
@@ -109,15 +112,10 @@ function makeZip(outDir, zipPath) {
   if (result.status !== 0) {
     throw new Error(`zip 失败：${result.stderr || result.stdout || 'unknown'}`);
   }
-  const list = spawnSync('zipinfo', ['-1', zipPath], { encoding: 'utf8' });
-  const entries = (list.stdout || '').split('\n').filter(Boolean);
-  if (!entries.includes('index.html')) {
-    throw new Error('zip 根目录缺少 index.html（可能多套了一层目录）');
-  }
-  if (entries.some((e) => e === 'node_modules/' || e.endsWith('.map'))) {
-    throw new Error('zip 内含禁止文件');
-  }
-  console.log(`zip 已生成：${zipPath}（${entries.length} 个条目）`);
+  const { errors, warnings, count } = auditZip(zipPath);
+  for (const message of warnings) console.warn(message);
+  if (errors.length) throw new Error(errors.join('\n'));
+  console.log(`zip 已生成：${zipPath}（${count} 个条目）`);
 }
 
 function readPackageName(cwd) {
@@ -152,6 +150,7 @@ export function packMinitool(options = {}) {
   if (!existsSync(outDir)) {
     throw new Error(`缺少输出目录 ${outDir}`);
   }
+  ensureAllowedOnly(outDir);
 
   for (const icon of ['icon-192.svg', 'icon-512.svg']) {
     const dest = join(outDir, 'icons', icon);
@@ -162,7 +161,6 @@ export function packMinitool(options = {}) {
     }
   }
 
-  ensureAllowedOnly(outDir);
   pruneEmptyDirs(outDir);
   patchIndexHtml(outDir);
   makeZip(outDir, zipPath);
