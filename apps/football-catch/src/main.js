@@ -1,9 +1,11 @@
 import './styles/app.css';
+import { openGameStorage } from './lib/storage.js';
 import { showToast } from './lib/toast.js';
 import {
   unlockAudio,
   startMusic,
   stopMusic,
+  setMuted,
   toggleMuted,
   isMuted,
   sfxClick,
@@ -18,7 +20,7 @@ import {
   sfxHeat,
 } from './lib/audio.js';
 
-const STORAGE_KEY = 'football-catch-best';
+let storage;
 const ROUND_SECONDS = 30;
 const MAX_LIVES = 3;
 const MAX_DIVES = 2;
@@ -124,7 +126,7 @@ const state = {
   combo: 0,
   maxCombo: 0,
   caught: 0,
-  best: readBest(),
+  best: 0,
   items: [],
   floats: [],
   particles: [],
@@ -149,21 +151,13 @@ const state = {
   scoreAnim: 0,
 };
 
-function readBest() {
-  try {
-    const n = Number(localStorage.getItem(STORAGE_KEY));
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function writeBest(n) {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(n));
-  } catch {
-    /* quota / private mode */
-  }
+async function persistGame() {
+  storage.value.best = state.best;
+  storage.value.muted = isMuted();
+  if (storage.mode === 'memory') return;
+  const saved = await storage.save();
+  updateBestLabels();
+  if (!saved) showToast(storage.mode === 'memory' ? '存储超时，后续成绩仅本次有效' : '未确认保存，下一次修改会重试', 2700);
 }
 
 function showScreen(name) {
@@ -175,8 +169,11 @@ function showScreen(name) {
 }
 
 function updateBestLabels() {
+  if (!storage) return;
+  const sessionOnly = storage.mode === 'memory';
+  document.querySelector('.home-record__label').textContent = sessionOnly ? '本次最高分' : '最高纪录';
   if (els.homeBest) els.homeBest.textContent = String(state.best);
-  if (els.overBest) els.overBest.textContent = `最高分 ${state.best}`;
+  if (els.overBest) els.overBest.textContent = `${sessionOnly ? '本次最高分' : '最高分'} ${state.best}`;
 }
 
 function resizeCanvas() {
@@ -1052,7 +1049,7 @@ function endGame() {
   const isNew = state.score > state.best;
   if (isNew) {
     state.best = state.score;
-    writeBest(state.best);
+    void persistGame();
   }
   updateBestLabels();
 
@@ -1101,6 +1098,7 @@ function syncSoundButtons() {
 function onToggleSound() {
   void unlockAudio().then(() => {
     toggleMuted();
+    void persistGame();
     syncSoundButtons();
     if (!isMuted()) {
       sfxClick();
@@ -1216,6 +1214,13 @@ window.addEventListener('resize', () => {
 });
 
 bindControls();
-updateBestLabels();
-syncSoundButtons();
 showScreen('home');
+openGameStorage().then((store) => {
+  storage = store;
+  state.best = store.value.best;
+  setMuted(store.value.muted);
+  updateBestLabels();
+  syncSoundButtons();
+  for (const button of [els.btnStart, els.btnSound, els.btnSoundPlay]) button.disabled = false;
+  if (store.reason) showToast(store.reason + '，成绩和音效设置仅本次有效', 3200);
+});

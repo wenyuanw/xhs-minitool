@@ -45,15 +45,15 @@
 
             <div class="home-record home-enter home-enter--2" aria-live="polite">
               <p class="home-record__label">最高纪录</p>
-              <p class="home-record__value" id="home-best">0</p>
+              <p class="home-record__value" id="home-best">…</p>
             </div>
 
             <div class="home-actions home-enter home-enter--3">
-              <button type="button" class="btn btn--primary btn--pulse btn--xl" id="btn-start">
+              <button type="button" class="btn btn--primary btn--pulse btn--xl" id="btn-start" disabled>
                 开始比赛
               </button>
               <div class="home-menu">
-                <button type="button" class="btn-sound" id="btn-sound" aria-pressed="true">
+                <button type="button" class="btn-sound" id="btn-sound" disabled aria-pressed="true">
                   <img class="btn-ico btn-ico--sound-off" src="./icons/icon-sound-off.svg" width="18" height="18" alt="" />
                   <img class="btn-ico btn-ico--sound-on" src="./icons/icon-sound.svg" width="18" height="18" alt="" hidden />
                   <span class="btn-sound__label">音效关</span>
@@ -214,7 +214,7 @@
               飞扑 <span id="dive-count">2</span>
             </button>
             <p class="play-hint">拖动接球 · 点飞扑救场</p>
-            <button type="button" class="btn-sound btn-sound--compact" id="btn-sound-play" aria-pressed="true">
+            <button type="button" class="btn-sound btn-sound--compact" id="btn-sound-play" disabled aria-pressed="true">
               <img class="btn-ico btn-ico--sound-off" src="./icons/icon-sound-off.svg" width="16" height="16" alt="" />
               <img class="btn-ico btn-ico--sound-on" src="./icons/icon-sound.svg" width="16" height="16" alt="" hidden />
               <span class="btn-sound__label">音效关</span>
@@ -262,7 +262,7 @@
         </section>
       </main>
     </div>
-    <div id="toast" class="toast" hidden></div>
+    <div id="toast" role="status" class="toast" hidden></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

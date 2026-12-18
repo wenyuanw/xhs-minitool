@@ -3,8 +3,6 @@
  * No audio files — compatible with offline zip (no .mp3/.wav allowed).
  */
 
-const MUTE_KEY = 'football-catch-muted';
-
 let ctx = null;
 let master = null;
 let musicGain = null;
@@ -13,18 +11,7 @@ let musicTimer = 0;
 let musicStep = 0;
 let unlocked = false;
 
-function readMuted() {
-  try {
-    const v = localStorage.getItem(MUTE_KEY);
-    // default OFF until user explicitly enables
-    if (v === null) return true;
-    return v === '1';
-  } catch {
-    return true;
-  }
-}
-
-let muted = readMuted();
+let muted = true;
 
 function ensure() {
   if (!ctx) {
@@ -66,11 +53,6 @@ export function isMuted() {
 
 export function setMuted(next) {
   muted = Boolean(next);
-  try {
-    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
-  } catch {
-    /* ignore */
-  }
   if (muted) stopMusic();
   else if (unlocked) startMusic();
   return muted;
