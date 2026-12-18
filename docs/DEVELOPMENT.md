@@ -21,7 +21,7 @@ packages/
 - Node `>= 18.17`
 - pnpm `>= 9`
 - Python 3（校验脚本）
-- 系统 `zip` / `zipinfo`
+- 系统 `zip` / `zipinfo` / `unzip`
 - 部署官网：Cloudflare 账号 + `wrangler login`
 
 ## Monorepo 本地开发
@@ -70,27 +70,32 @@ pnpm site:deploy     # 需已 wrangler login
 - [`.agents/AGENTS.md`](../.agents/AGENTS.md) — 项目级 Agent 规范（顶部避让、Logo/标题居中等布局约定）
 - `.agents/skills/minitool-zip-builder/` — zip 产物规范
 - `.agents/skills/xiaohongshu-mini-tool-dev/` — 容器能力与审查清单
-- [官方开发者文档与能力清单](https://miniapp-sandbox.xiaohongshu.com/minitool/doc) — Web 约束与保存图片、发笔记、Storage API 的来源
+- [官方 Guide](https://miniapp-sandbox.xiaohongshu.com/minitool/guide) 与[专题目录](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/topics.json) 提供当前正文、通知和接口约束。
 
-维护 skills 时同时同步 `packages/create-minitool/template/.agents/skills/` 及已有的 `apps/*/.agents/skills/` 副本，确保新建项目获得相同指引。端 API 参数、版本检测和存储迁移见 `xiaohongshu-mini-tool-dev/references/native-apis.md`；文档站的「容器约束」与「官方资源」也应同步更新。正式上传从平台上传页取得当前改写口令及对应版本官方 Skill，不将仓库副本称为官方最新版本。
+### 更新开发工具
 
-### 官方 1.6.0 与仓库维护版
+```sh
+pnpm guide                             # 实时专题目录
+pnpm guide featured                    # 创服六项重点能力
+pnpm guide search submitScore          # 用当前 API 清单反查方法名
+pnpm guide core --list                 # 只列官方索引中的核心文档
+pnpm --silent guide ship notices --json  # 正文、修订号、ETag 及网页链接
+pnpm guide agent-workflow agent-setup  # 第三方 Agent 管理范围及通用开发配置
+pnpm guide permissions h5.zip worker   # 指定任务与当前修订
+pnpm skills:sync                       # 刷新仓库内维护的副本
+pnpm test:tools                        # 平台调用、校验器回归与副本一致性检查
+```
 
-- [已核验的官方 1.6.0 下载包](https://fe-static.xhscdn.com/mini-tool/20260831163932/minitool-zip-builder-1.6.0.skill)解压在 `.codex/minitool-zip-builder/`，保留原始内容。其 `SKILL.md` 和 `skill-package.json` 均标注 1.6.0；这不能证明它是当前唯一最新版本。
-- `.agents/skills/minitool-zip-builder/` 为基于 1.6.0 的维护版，补充现行能力网页契约；来源 URL、原包 SHA-256 和本地修订标识保存在 `skill-package.json`，不要把它当作官方原包。
-- JS / CSS 兼容规范、性能预算与 `audit_artifact.mjs` / `audit_artifact.py` 已从官方包同步。体积审计只检查体积，不替代 CSP、API、兼容性和真机测试。
+每个新任务按当前目录取回所需专题，包含同专题的下线通知。记录正文的修订号与链接，读取失败时标记未核验。不要把下载包、旧口令或本地摘要当成最新官方规范。使用官方 CLI 可按[安装说明](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/agent-setup)配置，npm 包要求 Node.js 20+，Git 安装通道需 Git 和 Node.js 22.20.0+。手动上传遵循上传页当次指引。
 
-2026-09-16 核验到的差异：
+第三方 Agent 托管按[管理指南](../.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)使用创服当次下发的 `redapp-cli`。开发端 `redminitool` 的预检可用性与管理端 `redapp` 分开验证。维护指南时编辑开发技能的 `references/agent-management.md`，运行 `pnpm skills:sync` 分发到打包技能、示例和模板，并核对网站的 `/docs/agent-management/`。
 
-| 项目 | 官方 1.6.0 原包 | 当天能力网页／维护版处理 |
-|---|---|---|
-| Storage / getLaunchOptions | 未列出，仍推荐浏览器存储 | 按网页补充，Storage 要求 9.46.0+；旧版／未知版本才降级。 |
-| 实况字段 | `live_photo_resources` | 使用网页中的 `live_photo_sources`，不同时传两种字段。 |
-| 原生跳转与标签 | 列出 `openRedPage`、`tags` | 当前网页未列出；维护版不宣称支持，需再核对目标客户端契约。 |
-| 笔记媒体地址 | 文本允许网络地址 | 网页仅允许本地路径／base64；维护版不传网络地址。 |
-| writeTempFile | 要求完整 data URI，拒绝裸 base64 | 网页写 base64 可带前缀；维护版统一传完整 data URI，兼容两者。 |
+查询脚本从官方 `topics.json` 获取专题映射，从 `llms.txt` 获取核心分组和通知，搜索方法名时读取当前 API 速查表。任务简称统一维护在开发技能的 `scripts/guide-tasks.mjs`。官网构建时从这份配置和四篇 Skill 参考文档生成 `/llms.txt` 与 `/docs/*.md`，无需在线抓取。不要把官方正文快照提交为本地规则。修改查询逻辑后运行 `pnpm skills:sync`、`pnpm test:tools`，另用真实索引核对命令。
 
-重新获取官方包时，先检查包内版本与变更，再核对网页；不要无条件覆盖 Storage 等较新补充，也不要依据 URL 中日期推断发布先后。
+- 开发技能的 `references/native-apis.md` 和 `container-capabilities.md` 是两份能力说明的维护源。打包技能中的 `jsbridge-api.md` 和 `device-capabilities.md` 由同步命令生成。
+- 校验器及回归测试修改 `packages/minitool-validate/scripts/`。两版 ZIP 审计修改根打包技能的 `scripts/`。同步命令会刷新打包器的 Node 审计脚本、脚手架和已有示例中的两套技能。删除废弃文件时也要检查各副本，脚本不删除额外文件。
+- 模板平台方法维护在 `packages/create-minitool/template/src/lib/minitool.js`，计数存储维护在同目录的 `counter.js`，同步到 hello-minitool。平台接口或开放范围变更时，同时更新使用说明、官网「容器约束」「官方资源」和回归测试。
+- 用 `pnpm site:build` 和 `pnpm validate` 检查示例与文档。官方 CLI 开放上传预检时可用 `redminitool upload --file ./tool.zip --type pkg --dry-run --json` 做官方本地预检。实测 0.2.2 返回 `CAPABILITY_DISABLED`。此时使用打包技能内的 ZIP 审计脚本，并标明官方预检未完成。静态检查与真机测试分别报告。
 
 ## 发版（版本 + Changelog + npm）
 
