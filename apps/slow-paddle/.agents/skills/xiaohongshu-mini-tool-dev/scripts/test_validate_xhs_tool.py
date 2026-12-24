@@ -121,6 +121,10 @@ def main() -> int:
                 "w.js": "importScripts('a.js'); new Worker('./w.js');",
             }, {"MODULE_SCRIPT", "MODULE_WORKER", "NESTED_WORKER", "SHARED_WORKER", "SERVICE_WORKER",
                 "WORKER_SOURCE", "WORKER_IMPORT", "MISSING_LOCAL_RESOURCE", "WORKER_DYNAMIC"}),
+            ("platform_config", '<script src="./app.js"></script>', {
+                "app.js": "callMiniTool('submitScore', {score: 2}); api.queryCloudStorage({});"
+                          "callMiniTool('setCloseRetentionEnabled', {enabled: true});",
+            }, {"RANK_PERMISSION", "CLOUD_REVIEW", "REWARD_REVIEW"}),
             ("restricted", '<script src="./app.js"></script>', {
                 "app.js": "navigator.geolocation.getCurrentPosition(); navigator.wakeLock.request();"
                           "api.followAuthor(); ai.createModel('deepseek-v4-flash');"
