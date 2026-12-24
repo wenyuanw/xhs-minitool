@@ -1,0 +1,75 @@
+.rank-cup { width: 19px; height: 19px; margin-right: 5px; flex-shrink: 0; }
+[data-ranks][hidden] { display: none !important; }
+.rank-panel {
+  position: fixed;
+  top: 76px;
+  right: 0;
+  bottom: 16px;
+  left: 0;
+  width: calc(100% - 32px);
+  max-width: 396px;
+  height: calc(100% - 110px);
+  max-height: 572px;
+  margin: auto;
+  background: var(--paper, white);
+  color: var(--ink);
+  border: 2px solid var(--line, white);
+  border-radius: var(--rank-radius, 24px);
+  padding: 12px 16px;
+  box-shadow: 0 16px 52px #10263a33;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.rank-panel[open] { display: flex; flex-direction: column; }
+.rank-panel::backdrop { background: rgba(12, 33, 47, .52); }
+.rank-panel button {
+  border: none;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+}
+.rank-panel header, .rank-periods, .rank-list li { display: flex; align-items: center; flex-shrink: 0; }
+.rank-panel header { font-size: 18px; padding-left: 6px; }
+.rank-panel header .rank-cup { width: 26px; height: 26px; margin-right: 9px; }
+.rank-panel [data-close] { margin-left: auto; font-size: 26px; }
+.rank-periods { background: var(--rank-light, #edf4fa); margin: 12px 0; border-radius: var(--rank-radius, 14px); }
+.rank-periods button { flex: 1; border-radius: inherit; }
+.rank-periods [aria-pressed=true] { background: var(--ink); color: white; font-weight: bold; }
+.rank-mine {
+  text-align: center;
+  padding: 12px 4px;
+  background: var(--rank-mine, #ffebd4);
+  font-weight: bold;
+  border-radius: var(--rank-radius, 12px);
+}
+.rank-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  flex: 1;
+  min-height: 52px;
+  padding: 0 6px;
+  margin: 10px 0 0;
+  text-align: center;
+  line-height: 52px;
+}
+.rank-list li { height: 50px; border-bottom: 1px solid rgba(60, 89, 87, .12); }
+.rank-list b { width: 28px; line-height: 28px; border-radius: var(--rank-radius, 50%); }
+.rank-list li:first-child b { background: #ffda78; }
+.rank-list li:nth-child(2) b { background: #dce5ec; }
+.rank-list li:nth-child(3) b { background: #ffd1b4; }
+.rank-list span {
+  flex: 1;
+  text-align: left;
+  margin: 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank-list button { text-decoration: underline; }
+.rank-panel footer { font-size: 11px; text-align: center; padding: 12px 0 3px; }
