@@ -1,20 +1,5 @@
-// The client injects window.xhs. Use the public API only, without adding SDK scripts.
-function versionFrom(options) {
-  const build = options?.miniToolEnv?.buildVersion;
-  if (!['string', 'number'].includes(typeof build) || !/^[1-9]\d{6,}$/.test(String(build))) return null;
-  return Number.isSafeInteger(Number(build)) ? Math.floor(Number(build) / 1000) : null;
-}
-
-export async function getClientVersion() {
-  const xhs = window.xhs;
-  const version = versionFrom(xhs?.launchOptions);
-  if (version !== null || typeof xhs?.miniTool?.getLaunchOptions !== 'function') return version;
-  try {
-    return versionFrom(await xhs.miniTool.getLaunchOptions());
-  } catch {
-    return null;
-  }
-}
+import { getClientVersion } from './mini-client.js';
+export { getClientVersion, hasMiniToolMethods } from './mini-client.js';
 
 // Only one-shot Promise APIs. A null minimum means the guide gives no common floor.
 const minimum = {

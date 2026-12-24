@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { callMiniTool, contentTop, generateText, getClientVersion } from '../packages/create-minitool/template/src/lib/minitool.js';
+import { callMiniTool, contentTop, generateText, getClientVersion, hasMiniToolMethods } from '../packages/create-minitool/template/src/lib/minitool.js';
 import { loadCount, saveCount } from '../packages/create-minitool/template/src/lib/counter.js';
 
 function host(buildVersion, miniTool = {}) {
@@ -115,4 +115,15 @@ test('capsule, individual buttons and fallback use logical coordinates', () => {
   info.menuButtons.capsule = null;
   assert.equal(contentTop(info), 90);
   assert.equal(contentTop(), 76);
+});
+
+test('UI preflight requires the version and every method without calling the APIs', async () => {
+  const methods = ['getMyRank', 'submitScore'];
+  const api = { getMyRank: assert.fail, submitScore: assert.fail };
+  for (const build of [null, 9509999, 9510000]) {
+    host(build, api);
+    assert.equal(await hasMiniToolMethods(9510, methods), build === 9510000);
+  }
+  host(9600000, { submitScore: assert.fail });
+  assert.equal(await hasMiniToolMethods(9510, methods), false);
 });

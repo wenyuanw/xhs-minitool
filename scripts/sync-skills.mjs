@@ -39,7 +39,8 @@ sync(join(root, zip, 'scripts/audit_artifact.mjs'), 'packages/minitool-pack/audi
 sync(join(root, dev, 'references/native-apis.md'), join(root, zip, 'references/jsbridge-api.md'));
 sync(join(root, dev, 'references/container-capabilities.md'), join(root, zip, 'references/device-capabilities.md'));
 sync(join(root, dev, 'references/agent-management.md'), join(root, zip, 'references/agent-management.md'));
-for (const file of ['minitool.js', 'counter.js']) {
+sync('shared/mini-client.js', join(template, 'src/lib/mini-client.js'));
+for (const file of ['minitool.js', 'counter.js', 'mini-client.js']) {
   sync(join(template, 'src/lib', file), join('apps/hello-minitool/src/lib', file));
 }
 for (const name of [dev, zip]) {

@@ -1,27 +1,10 @@
 // One versioned JSON snapshot per mini tool. Neither the account nor the keys
 // are shared. The legacy store is only for older clients or a first migration.
-function clientVersion(options) {
-  const raw = options?.miniToolEnv?.buildVersion;
-  if (!['number', 'string'].includes(typeof raw) || !/^[1-9]\d{6,}$/.test(String(raw))) return null;
-  return Number.isSafeInteger(Number(raw)) ? Math.floor(Number(raw) / 1000) : null;
-}
-
-const timeout = new Error('存储响应超时');
-async function bounded(request, ms) {
-  let timer;
-  try {
-    return await Promise.race([request, new Promise((_, reject) => {
-      timer = setTimeout(() => reject(timeout), ms);
-    })]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+import { bounded, getClientVersion, timeout } from './mini-client.js';
 
 export async function openSnapshot({ env, key, initial, validate, legacy, timeoutMs = 4000 }) {
   const api = env.xhs?.miniTool;
   const wait = request => bounded(request, timeoutMs);
-  let version = clientVersion(env.xhs?.launchOptions);
   let value = initial;
   let mode = 'memory';
   let pending = Promise.resolve();
@@ -40,9 +23,7 @@ export async function openSnapshot({ env, key, initial, validate, legacy, timeou
   }
 
   async function restore() {
-    if (version === null && typeof api?.getLaunchOptions === 'function') {
-      version = clientVersion(await wait(api.getLaunchOptions()));
-    }
+    const version = await getClientVersion(env, timeoutMs);
     if (version === null || !api) {
       reason = '当前环境无法保存';
       return;
