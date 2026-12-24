@@ -54,3 +54,18 @@
   .result-page:not(.challenge-result) .result-stars { margin: 6px 0; }
   .result-page:not(.challenge-result) .result-metrics { margin: 8px 0; }
 }
+
+.rank-panel { --rank-radius: 0px; --rank-light: #d7e4c6; --rank-mine: #f5e3b2; }
+.challenge-buttons { display: flex; margin-top: 18px; }
+.challenge-buttons .home-free { margin: 0; flex: 1; }
+.challenge-buttons [data-ranks], .challenge-ticket [data-ranks] {
+  background: #f6e6b4;
+  border: 2px solid #af9a62;
+  box-shadow: 0 3px 0 #766d48;
+  color: #485133;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.challenge-buttons [data-ranks] { margin-left: 10px; }
+.challenge-ticket [data-ranks] { margin-bottom: 14px; }
+.text-button .rank-cup { width: 18px; margin: 0 6px 0 0; }

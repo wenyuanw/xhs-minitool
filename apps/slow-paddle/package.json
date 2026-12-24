@@ -2,7 +2,7 @@
   "name": "slow-paddle",
   "version": "0.1.0",
   "private": true,
-  "description": "在像素水域里，收集一段慢时光。",
+  "description": "在像素水域收集纪念，参加挑战漂流，看看谁划得最远。",
   "type": "module",
   "scripts": {
     "dev": "vite",

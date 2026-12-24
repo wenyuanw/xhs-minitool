@@ -2,6 +2,7 @@ import { meters, nextMarker } from './game/challenge.js';
 import { icon, starRow, decorateTitles } from './ui/pixel.js';
 import { ENCOUNTERS, WISHES, DECOR, decorUnlocked, syncJourney, wishProgress } from './game/journey.js';
 import './styles/app.css';
+import { rankPanel } from '../../../shared/rank-panel.js';
 import { CHARACTERS, LEVELS, ITEMS, SKINS } from './game/data.js';
 import { STAMPS, syncStamps } from './game/stamps.js';
 import { createRun, advance, paddle, tapCollect, finish } from './game/engine.js';
@@ -11,6 +12,8 @@ import { createStorage, applyResult, defaults } from './lib/storage.js';
 import { createAudio } from './lib/audio.js';
 import { sendCard } from './lib/media.js';
 
+const ranks = rankPanel('挑战漂流距离榜', '米');
+const rankButton = '<button type="button" class="text-button" data-ranks="home" hidden>排行榜</button>';
 const app = document.querySelector('#app');
 const pixelIcon = name => {
   const shapes = {
@@ -54,15 +57,16 @@ function setView(next) {
   else if (next === 'settings') settings();
   else if (next === 'game') game();
   else if (next === 'result') settlement();
+  ranks.bind(screen);
   decorateTitles(screen); syncSoundButton(); audio.setScene(sceneFor(next)); resize(); ensureAnimation();
 }
 function home() {
-  screen.innerHTML = `<main class="home-page"><div class="home-landscape"><canvas id="hero" width="480" height="420" aria-label="像素湖泊与自己的小码头"></canvas></div><header class="home-brand"><h1 class="wordmark" data-pixel-title>慢桨</h1><p>把日子，划慢一点</p></header><section class="home-paper"><button class="primary" data-action="map">${state.visited ? '继续旅程' : '出发'} ${icon('arrow')}</button><button class="home-free" data-action="free">${icon('heart')} 挑战漂流</button>${nav()}</section></main>`;
+  screen.innerHTML = `<main class="home-page"><div class="home-landscape"><canvas id="hero" width="480" height="420" aria-label="像素湖泊与自己的小码头"></canvas></div><header class="home-brand"><h1 class="wordmark" data-pixel-title>慢桨</h1><p>把日子，划慢一点</p></header><section class="home-paper"><button class="primary" data-action="map">${state.visited ? '继续旅程' : '出发'} ${icon('arrow')}</button><div class="challenge-buttons"><button class="home-free" data-action="free">${icon('heart')} 挑战漂流</button>${rankButton}</div>${nav()}</section></main>`;
   heroCanvas = document.querySelector('#hero');
 }
 function map() {
   const unlocked = Math.min(6, state.completed + 1);
-  screen.innerHTML = `<main class="page">${header('沿水而行', '六段水域，慢慢走')}<div class="map-summary"><span>${icon('map')} ${state.completed} / 6</span><button class="text-button" data-action="home">首页</button></div><button class="free-card" data-action="free"><span class="infinity">${icon('wave')}</span><span><strong>挑战漂流</strong><small>${state.challengeBest ? '最佳 ' + state.challengeBest + ' 米' : '三颗心，能漂多远'}</small></span>${icon('arrow')}</button><div class="route-map"><svg class="route-line" viewBox="0 0 320 660" preserveAspectRatio="none" aria-hidden="true"><path d="M44 54v46h116v55h116v54H160v56H44v110h116v55h116v55H160v55H44v110h232"/></svg>${LEVELS.map((l, i) => `<button class="route-stop stop-${i % 2} ${i < unlocked ? 'unlocked' : 'locked'} ${i === state.completed ? 'next-stop' : ''}" data-action="level" data-id="${i}" ${i >= unlocked ? 'disabled' : ''}><span class="node"><span class="node-number">${String(i + 1).padStart(2, '0')}</span>${icon(i < unlocked ? 'dock' : 'lock')}</span><span class="stop-copy"><span class="stop-name">${l.name}</span><span class="stop-note">${i >= unlocked ? '待抵达' : l.duration + ' 秒 · ' + (i === state.completed ? '下一站' : '重游')}</span><span class="stars" aria-label="${state.best[i] ? state.best[i].stars : 0} 星">${stars(state.best[i] ? state.best[i].stars : 0)}</span></span></button>`).join('')}</div>${nav()}</main>`;
+  screen.innerHTML = `<main class="page">${header('沿水而行', '六段水域，慢慢走')}<div class="map-summary"><span>${icon('map')} ${state.completed} / 6</span>${rankButton}<button class="text-button" data-action="home">首页</button></div><button class="free-card" data-action="free"><span class="infinity">${icon('wave')}</span><span><strong>挑战漂流</strong><small>${state.challengeBest ? '最佳 ' + state.challengeBest + ' 米' : '三颗心，能漂多远'}</small></span>${icon('arrow')}</button><div class="route-map"><svg class="route-line" viewBox="0 0 320 660" preserveAspectRatio="none" aria-hidden="true"><path d="M44 54v46h116v55h116v54H160v56H44v110h116v55h116v55H160v55H44v110h232"/></svg>${LEVELS.map((l, i) => `<button class="route-stop stop-${i % 2} ${i < unlocked ? 'unlocked' : 'locked'} ${i === state.completed ? 'next-stop' : ''}" data-action="level" data-id="${i}" ${i >= unlocked ? 'disabled' : ''}><span class="node"><span class="node-number">${String(i + 1).padStart(2, '0')}</span>${icon(i < unlocked ? 'dock' : 'lock')}</span><span class="stop-copy"><span class="stop-name">${l.name}</span><span class="stop-note">${i >= unlocked ? '待抵达' : l.duration + ' 秒 · ' + (i === state.completed ? '下一站' : '重游')}</span><span class="stars" aria-label="${state.best[i] ? state.best[i].stars : 0} 星">${stars(state.best[i] ? state.best[i].stars : 0)}</span></span></button>`).join('')}</div>${nav()}</main>`;
 }
 function atlas() {
   const areas = ['青绿湖心', '芦苇缓湾', '林间双溪', '峡谷回声', '落日风岸', '星光入海'];
@@ -144,6 +148,7 @@ function endRun() {
   storage.write(state);
   result.unlock = completed.mode === 'free' ? result.endReason === 'lives' ? '三颗心用完了，下次再向前一点。' : '主动靠岸，距离已记下。' : state.completed > oldCompleted ? state.completed === 6 ? '六段水域都已抵达，星河蓝桨板已解锁。' : state.completed === 3 ? '下一段水域与落日珊瑚桨板已解锁。' : '下一段水域已点亮，风景继续。' : '熟悉的水域，也有新的小美好。';
   setView('result');
+  if (result.mode === 'free') ranks.settle(result.distance);
   if (state.settings.sound) { audio.setScene('result'); audio.effect('finish'); }
 }
 function settlement() {
@@ -156,7 +161,7 @@ function settlement() {
     ['dock', '码头'],
     ['card', '留张纪念'],
   ];
-  screen.innerHTML = `<main class="page result-page ${result.mode === 'free' ? 'challenge-result' : ''}">${header(result.mode === 'free' ? result.newRecord ? '新纪录' : '这次漂了多远' : '靠岸了')}<div class="result-ticket ${result.mode === 'free' ? 'challenge-ticket' : ''}"><canvas id="result-scene" width="480" height="360" aria-label="本次漂流的像素水域"></canvas>${result.mode === 'level' ? `<h2>${result.name}</h2>` : ''}<p class="result-weather">${icon(run.weather.icon)} ${result.weatherName} · ${run.weather.note}</p>${result.mode === 'level' ? `<div class="result-stars" aria-label="获得 ${result.stars} 星">${stars(result.stars)}</div>` : `<div class="challenge-score"><b>${result.distance}</b><span>米</span></div><p class="challenge-best">${result.newRecord ? '刷新纪录 · ' : ''}本机最佳 ${result.bestDistance} 米</p><div class="result-hearts" aria-label="剩余 ${result.lives} 颗心">${hearts(result.lives)}</div>`}<div class="result-metrics"><div><b>${result.count}</b><span>图鉴</span></div><div><b>+${result.shells}</b><span>贝壳</span></div><div><b>${result.bestChain}</b><span>最高连拾</span></div></div>${result.stampUnlocks.length ? `<div class="new-stamp">${icon('star')} 新印章「${result.stampUnlocks.map(stamp => stamp.name).join('、')}」· 奖励 ${result.stampReward} 贝壳</div>` : ''}${result.wishDone ? `<p class="wish-keepsake">${icon('leaf')} 小心愿达成</p>` : ''}</div><button class="primary" data-action="${primaryAction}">${primaryLabel}${icon('arrow')}</button><div class="result-actions actions-${secondaryActions.length}">${secondaryActions.map(([action, label]) => `<button class="secondary" data-action="${action}">${icon({map:'map',again:'wave',dock:'dock',card:'share'}[action])}<span>${label}</span></button>`).join('')}</div><button class="text-button result-detail" data-action="trip-details">查看手记 ${icon('book')}</button></main>`;
+  screen.innerHTML = `<main class="page result-page ${result.mode === 'free' ? 'challenge-result' : ''}">${header(result.mode === 'free' ? result.newRecord ? '新纪录' : '这次漂了多远' : '靠岸了')}<div class="result-ticket ${result.mode === 'free' ? 'challenge-ticket' : ''}"><canvas id="result-scene" width="480" height="360" aria-label="本次漂流的像素水域"></canvas>${result.mode === 'level' ? `<h2>${result.name}</h2>` : ''}<p class="result-weather">${icon(run.weather.icon)} ${result.weatherName} · ${run.weather.note}</p>${result.mode === 'level' ? `<div class="result-stars" aria-label="获得 ${result.stars} 星">${stars(result.stars)}</div>` : `<div class="challenge-score"><b>${result.distance}</b><span>米</span></div><p class="challenge-best">${result.newRecord ? '刷新纪录 · ' : ''}本机最佳 ${result.bestDistance} 米</p><button type="button" class="text-button" data-ranks="result" hidden>排行榜</button><div class="result-hearts" aria-label="剩余 ${result.lives} 颗心">${hearts(result.lives)}</div>`}<div class="result-metrics"><div><b>${result.count}</b><span>图鉴</span></div><div><b>+${result.shells}</b><span>贝壳</span></div><div><b>${result.bestChain}</b><span>最高连拾</span></div></div>${result.stampUnlocks.length ? `<div class="new-stamp">${icon('star')} 新印章「${result.stampUnlocks.map(stamp => stamp.name).join('、')}」· 奖励 ${result.stampReward} 贝壳</div>` : ''}${result.wishDone ? `<p class="wish-keepsake">${icon('leaf')} 小心愿达成</p>` : ''}</div><button class="primary" data-action="${primaryAction}">${primaryLabel}${icon('arrow')}</button><div class="result-actions actions-${secondaryActions.length}">${secondaryActions.map(([action, label]) => `<button class="secondary" data-action="${action}">${icon({map:'map',again:'wave',dock:'dock',card:'share'}[action])}<span>${label}</span></button>`).join('')}</div><button class="text-button result-detail" data-action="trip-details">查看手记 ${icon('book')}</button></main>`;
   const c = document.querySelector('#result-scene'); drawHero(c.getContext('2d'), c.width, c.height, result.theme, sprites, result.skin, 2, result.dock, result.character);
 }
 function showCard() {
@@ -243,7 +248,7 @@ async function handleAction(button) {
     else { const restored = await storage.load(); if (storage.writable) { state = restored; toast('已读入原有存档。'); } }
     setView('settings');
   } else if (action === 'reset') {
-    openModal(`<h2>重新开始？</h2><p>会清除本游戏的挑战纪录、关卡、图鉴、贝壳、角色、桨板、码头和设置。此操作不能撤销。</p><button class="secondary" data-action="close-modal">保留</button><button class="text-button danger" data-action="confirm-reset">清空本游戏记录</button>`);
+    openModal(`<h2>重新开始？</h2><p>会清除本机的挑战纪录、关卡、图鉴、贝壳、角色、桨板、码头和设置。平台排名会保留。此操作不能撤销。</p><button class="secondary" data-action="close-modal">保留</button><button class="text-button danger" data-action="confirm-reset">清空本游戏记录</button>`);
   } else if (action === 'confirm-reset') {
     button.disabled = true;
     if (await storage.reset()) { state = defaults(); audio.disable(); setView('home'); toast('新的旅程，从第一桨开始。'); } else button.disabled = false;
