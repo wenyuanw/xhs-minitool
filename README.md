@@ -29,6 +29,8 @@ pnpm install   # 也可用 npm / yarn
 pnpm dev       # 在浏览器里预览，改代码会自动刷新
 ```
 
+如果 pnpm 提示 `ERR_PNPM_IGNORED_BUILDS` 并列出 `esbuild`，先用 `pnpm why esbuild` 确认它由 Vite 引入。信任该版本后，运行 [`pnpm approve-builds`](https://pnpm.io/cli/approve-builds)，只选 `esbuild`，再运行 `pnpm install`。这项选择只针对当前项目。
+
 **3. 打包上传**
 
 ```bash
@@ -105,18 +107,18 @@ my-tool/
 | 目录 | 名称 | 做什么 | 本地预览 |
 |---|---|---|---|
 | `apps/hello-minitool` | 你好小工具 | 脚手架同款起步页 | `pnpm dev` |
-| `apps/shu-emoji` | 薯 Emoji | 查表情含义、分类和收藏 | `pnpm dev:shu-emoji` |
+| `apps/shu-emoji` | 薯 Emoji | 查表情含义、分类和跨设备同步收藏 | `pnpm dev:shu-emoji` |
 | `apps/gegetu` | 格格图 | 最多 12 张图拼成一张，配文发笔记 | `pnpm dev:gegetu` |
 | `apps/momo-avatar-maker` | 炫彩 momo | 模板或上传图片做头像 | `pnpm dev:momo-avatar-maker` |
 | `apps/sony-shutter` | 快门查询 | 本地解析索尼、尼康照片的快门次数 | `pnpm dev:sony-shutter` |
-| `apps/football-catch` | 绿茵门神 | 30 秒接球小游戏 | `pnpm dev:football-catch` |
-| `apps/slow-paddle` | 慢桨 | 像素划水、收集与发明信片 | `pnpm dev:slow-paddle` |
+| `apps/football-catch` | 绿茵门神 | 30 秒接球与单局得分榜 | `pnpm dev:football-catch` |
+| `apps/slow-paddle` | 慢桨 | 挑战漂流距离榜、收集与发明信片 | `pnpm dev:slow-paddle` |
 
-各示例的玩法和打包说明写在对应目录的 `README.md`。新项目请参考 `hello-minitool` 的 Storage 写法。格格图、慢桨、薯 Emoji 和绿茵门神在确认容器存储中没有记录时才尝试迁移旧数据。普通浏览器预览只保留本次操作。详见[薯 Emoji 和绿茵门神的真机验证步骤](docs/storage-preview.md)。
+各示例的玩法和打包说明写在对应目录的 `README.md`。新项目请参考 `hello-minitool` 的 Storage 写法。格格图、慢桨、薯 Emoji 和绿茵门神在确认容器存储中没有记录时才尝试迁移旧数据。普通浏览器预览只保留本次操作。详见[本机存档检查](docs/storage-preview.md)和[排行榜与云同步验收](docs/platform-preview.md)。
 
 ## 创服重点开放的六项能力
 
-在仓库或新版模板里运行 `pnpm guide featured`，从[官方新文档站](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)读取专题和通知。运行 `pnpm guide` 查看全部专题，`pnpm guide api.save-media worker` 可单独查阅指定能力。查询只在开发机执行，构建和小工具运行均不依赖文档站。
+在仓库或新版模板里运行 `pnpm guide featured`，从[官方新文档站](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)读取专题和通知。用 `pnpm guide leaderboard` 查游戏结算与排名，`pnpm guide cloud` 查跨设备存档与迁移。运行 `pnpm guide` 查看全部专题，`pnpm guide api.save-media worker` 可单独查阅指定能力。查询只在开发机执行，构建和小工具运行均不依赖文档站。
 
 ```bash
 pnpm guide search 排行榜             # 用中文查功能
@@ -134,8 +136,8 @@ pnpm --silent guide ship notices --json > /tmp/minitool-guide.json
 | 能力 | 如何接入 | 关键条件 |
 |---|---|---|
 | [付费功能](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1) | 创服选择付费模式与定价 | 免费与付费模式选定后不能互换。没有公开的 H5 下单或查单接口，赞赏不能用于解锁 |
-| [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) | 同账号跨设备恢复，增删改查 | 9.51+ 内测，写入逐项确认，结果未知先查再处理 |
-| [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) | 提交分数、查榜单和个人名次 | 9.51+ 内测，提交成绩需勾选用户头像昵称授权 |
+| [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) | 同账号跨设备恢复，增删改查 | 9.51+，写入逐项确认，结果未知先查再处理 |
+| [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) | 提交分数、查榜单和个人名次 | 9.51+，提交成绩需勾选用户头像昵称授权 |
 | [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) | `window.xhs.AI` 非流式生成文本 | appId 需加白，当前推荐 `DeepSeek-V4.1-Flash-1017`，内测 AI 作品暂不能通过第三方 Agent 上传 |
 | [分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share) | `share` 分享卡片或图片 | 9.53+ 全屏容器，成功回调无法证明已送达 |
 | [发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note) | `postNote` 携带图片、视频或实况 | 实况使用 `live_photo_resources`，与 pageType 一样要求 9.43+，由用户完成发布 |
