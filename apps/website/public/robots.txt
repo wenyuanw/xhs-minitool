@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xhs-minitool.wenyuanw.me/sitemap.xml

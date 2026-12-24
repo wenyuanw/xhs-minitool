@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+const destination = '/docs/getting-started/';
 ---
 
-<meta http-equiv="refresh" content="0; url=/docs/getting-started/" />
-<BaseLayout title="文档" description="从零开始创建和上传小红书小工具。">
+<meta http-equiv="refresh" content={`0; url=${destination}`} />
+<BaseLayout title="文档" description="从零开始创建和上传小红书小工具。" canonicalPath={destination}>
   <main class="section">
-    <p><a href="/docs/getting-started/">进入文档</a></p>
+    <p><a href={destination}>进入文档</a></p>
   </main>
 </BaseLayout>

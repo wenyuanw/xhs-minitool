@@ -2,9 +2,16 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import { version } from '../../package.json';
+import { pagePath } from '../data/seo.mjs';
 
-const { title = 'XHS MiniTool', description = '一键创建小红书小工具项目，本地开发并打包成可上传到创作服务平台的 zip。' } = Astro.props;
-const pageTitle = title === 'XHS MiniTool' ? title : `${title} · XHS MiniTool`;
+const {
+  title,
+  description = '一键创建小红书小工具项目，本地开发并打包成可上传到创作服务平台的 zip。',
+  canonicalPath = pagePath(Astro.url.pathname),
+  noindex = false,
+} = Astro.props;
+const pageTitle = title ? `${title} · XHS MiniTool` : 'XHS MiniTool';
+const canonicalUrl = noindex ? undefined : new URL(canonicalPath, Astro.site).href;
 ---
 
 <!doctype html>
@@ -14,6 +21,8 @@ const pageTitle = title === 'XHS MiniTool' ? title : `${title} · XHS MiniTool`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#FF2442" />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="describedby" href="/llms.txt" type="text/plain" />
     <link rel="apple-touch-icon" href="/logo.svg" />

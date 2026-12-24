@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import demos from '../../data/demos.json';
+import { sonyShutterId, sonyShutterPreview } from '../../data/seo.mjs';
 ---
 
 <BaseLayout title="Demos" description="看看别人做的小红书小工具长什么样。">
@@ -10,7 +11,7 @@ import demos from '../../data/demos.json';
     <div class="demo-grid">
       {
         demos.map((demo) => (
-          <a class="demo-link" href={`/demos/${demo.id}/`}>
+          <a class="demo-link" href={demo.id === sonyShutterId ? sonyShutterPreview : `/demos/${demo.id}/`}>
             <h2>{demo.title}</h2>
             <p>{demo.description}</p>
           </a>

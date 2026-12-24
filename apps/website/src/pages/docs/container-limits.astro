@@ -3,7 +3,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 const guide = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide';
 ---
 
-<DocsLayout slug="container-limits" title="容器约束" description="六项创服重点能力、平台接口版本、权限、Worker 与离线 H5 的边界。">
+<DocsLayout slug="container-limits" title="小红书小工具容器限制与平台能力" description="六项创服重点能力、平台接口版本、权限、Worker 与离线 H5 的边界。">
   <h1>容器约束</h1>
   <p>小工具以离线 H5 包运行。页面不能直接访问外网，但能按条件使用小红书提供的服务。以下内容于 2026-12-24 对照<a href={guide}>官方开发者文档</a>更新，具体以当前账号开放范围和目标客户端为准。</p>
   <p><strong>上传前核对权限。</strong>按<a href={guide + '/docs/notice-permission-check'}>平台通知</a>，12 月 22 日起，未在上传时勾选的权限会被拦截。已上线作品也要检查相机、麦克风、头像昵称等实际使用的权限。</p>

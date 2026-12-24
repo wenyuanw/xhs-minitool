@@ -1,12 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import demos from '../../data/demos.json';
+import { sonyShutterId } from '../../data/seo.mjs';
 
 export function getStaticPaths() {
-  return demos.map((demo) => ({
-    params: { id: demo.id },
-    props: { demo },
-  }));
+  return demos
+    .filter((demo) => demo.id !== sonyShutterId)
+    .map((demo) => ({
+      params: { id: demo.id },
+      props: { demo },
+    }));
 }
 
 const { demo } = Astro.props;
