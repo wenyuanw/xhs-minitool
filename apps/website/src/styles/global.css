@@ -915,6 +915,12 @@ code {
   flex-shrink: 0;
 }
 
+.hero .agent-prompt__text {
+  max-height: 19rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .hero .agent-prompt {
   height: 100%;
   animation: rise 0.7s ease 0.24s both;

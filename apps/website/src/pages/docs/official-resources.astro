@@ -16,6 +16,13 @@ import { guide, references } from '../../data/guide';
 pnpm guide search submitScore
 pnpm guide api.leaderboard api.client-version api.call</code></pre>
 
+  <h2>从示例接入平台能力</h2>
+  <p>浏览器可以体验玩法。下列入口仅在支持相应接口的小红书客户端显示。</p>
+  <ul>
+    <li><strong>绿茵门神和慢桨</strong>分别按单局得分和挑战漂流距离排名。运行 <code>pnpm guide leaderboard</code> 查看提交、分周期查榜和权限要求。</li>
+    <li><strong>薯 Emoji</strong>在「我的收藏」同步同账号的收藏，搜索和最近浏览留在设备上。运行 <code>pnpm guide cloud</code> 查看本地迁移、分页与写入核对。</li>
+  </ul>
+
   <h2>给 Agent 的文档入口</h2>
   <p>把 <a href="/llms.txt">本站 llms.txt</a> 交给 Agent，它可以直接读取以下 Markdown 文件。项目内的示例和清单随脚手架维护。</p>
   <ul>
@@ -28,7 +35,8 @@ pnpm guide api.leaderboard api.client-version api.call</code></pre>
   <h2>创服重点能力</h2>
   <ul>
     <li><a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">付费功能与定价规则</a>由创服配置，选择模式前阅读第六章。</li>
-    <li><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a>和<a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a>需核对内测权限。</li>
+    <li><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a>和<a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a>支持 9.51+，提交成绩前要在创服勾选用户头像昵称授权。</li>
+    <li><a href={guide + '/docs/platform-api-reward'}>赞赏</a>与<a href={guide + '/docs/platform-api-close-retention'}>关闭挽留</a>支持 9.53.3+，需核对创服开关。</li>
     <li><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a>需 appId 加白，接入前检查<a href={guide + '/docs/notice-ai-text-model-retirement'}>模型下线通知</a>。</li>
     <li><a href={guide + '/docs/platform-api-share'}>分享</a>适用于全屏容器，<a href={guide + '/docs/platform-api-post-note'}>发布笔记</a>会将用户作品带到发布页。</li>
   </ul>

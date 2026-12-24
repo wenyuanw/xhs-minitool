@@ -1,17 +1,17 @@
 [
   {
+    "id": "football-catch",
+    "title": "绿茵门神",
+    "name": "football-catch",
+    "description": "接住足球、躲开红牌，结算后在小红书查看单局得分榜。",
+    "path": "/preview/football-catch/index.html"
+  },
+  {
     "id": "gegetu",
     "title": "格格图",
     "name": "gegetu",
     "description": "多图拼成一张，教程文字直接发笔记",
     "path": "/preview/gegetu/index.html"
-  },
-  {
-    "id": "football-catch",
-    "title": "绿茵门神",
-    "name": "football-catch",
-    "description": "绿茵门神 —— 接住掉落的足球，小心红黄牌，冲刺高分",
-    "path": "/preview/football-catch/index.html"
   },
   {
     "id": "hello-minitool",
@@ -31,14 +31,14 @@
     "id": "shu-emoji",
     "title": "薯 Emoji",
     "name": "shu-emoji",
-    "description": "薯 Emoji - 小红书表情含义与用法小工具",
+    "description": "查表情含义和用法，在小红书跨设备同步收藏。",
     "path": "/preview/shu-emoji/index.html"
   },
   {
     "id": "slow-paddle",
     "title": "慢桨 · 把日子，划慢一点",
     "name": "slow-paddle",
-    "description": "在像素水域里，收集一段慢时光。",
+    "description": "在像素水域收集纪念，参加挑战漂流，看看谁划得最远。",
     "path": "/preview/slow-paddle/index.html"
   },
   {

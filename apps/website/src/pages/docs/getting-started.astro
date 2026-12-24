@@ -39,6 +39,10 @@ import AgentPrompt from '../../components/AgentPrompt.astro';
   <pre><code>cd my-tool
 pnpm install
 pnpm dev</code></pre>
+  <details>
+    <summary>安装时遇到 ERR_PNPM_IGNORED_BUILDS 怎么办？</summary>
+    <p>如果提示列出 <code>esbuild</code>，先用 <code>pnpm why esbuild</code> 核对它由 Vite 引入。信任该版本后，运行 <a href="https://pnpm.io/cli/approve-builds"><code>pnpm approve-builds</code></a>，只选 <code>esbuild</code> 并确认。再执行 <code>pnpm install</code>。这项选择保存在当前项目里。</p>
+  </details>
   <p><code>pnpm dev</code> 会在本机启动预览。在浏览器里改代码、保存，页面会自动刷新，方便边写边看效果。</p>
 
   <h2>第三步：打包并上传</h2>
