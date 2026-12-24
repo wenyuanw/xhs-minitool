@@ -2,7 +2,7 @@
 name: minitool-zip-builder
 description: 构建和审查小红书小工具离线 H5 ZIP。用于检查入口、资源、经典 Worker、平台 JS API、兼容性、体积、权限、上传预检和 Agent 托管交付。
 metadata:
-  capabilities_verified_at: "2026-12-18"
+  capabilities_verified_at: "2026-12-24"
   source: "https://miniapp-sandbox.xiaohongshu.com/minitool/guide"
 ---
 

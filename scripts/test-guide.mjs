@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { queryGuide } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-index.mjs';
-import { guide } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-tasks.mjs';
+import { guide, tasks } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-tasks.mjs';
 
 const root = guide + '/docs/';
 const doc = slug => ({ slug, title: slug, canonical_url: root + slug, markdown_url: root + slug + '.md' });
@@ -100,4 +100,13 @@ test('guide refuses unexpected document paths before reading bodies', async () =
   const changed = fixture({ index: '## 核心文档\n- [bad](' + root + '../other.md)' });
   await assert.rejects(queryGuide(['core'], changed), /路径/);
   assert.equal(changed.requests.length, 2);
+});
+
+test('cloud, leaderboard and creator tasks include operational prerequisites', async () => {
+  const topics = Object.fromEntries(['storage', 'api.local-storage', 'api.cloud-storage', 'api.call',
+    'api.client-version', 'permissions', 'api.leaderboard'].map(id => [id, topic(id.replace('.', '-'))]));
+  const result = await queryGuide(['cloud', 'leaderboard'], { ...fixture({ topics }), list: true });
+  assert.deepEqual(result.documents.map(d => d.slug).sort(), Object.values(topics).map(t => t.documents[0].slug).sort());
+  for (const id of ['api.reward', 'api.close-retention']) assert.ok(tasks.featured.topics.includes(id));
+  assert.ok(tasks.agent.topics.includes('permissions'));
 });

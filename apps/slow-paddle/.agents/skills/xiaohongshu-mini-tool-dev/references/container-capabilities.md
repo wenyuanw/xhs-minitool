@@ -1,6 +1,6 @@
 # 容器能力与迁移边界
 
-2026-12-18 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费功能在创服配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
+2026-12-24 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费功能在创服配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
 
 ## 页面、文件与资源
 
@@ -8,7 +8,7 @@
 - [加载规则](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-resource-loading)要求完整上传。根目录唯一 `index.html`，JS 外置为包内经典 `.js`，使用相对路径与 `addEventListener`。可用内联样式或包内 `.css`，图片 png/jpg/jpeg/gif/webp/svg、字体 woff/woff2、静态 json。图片预览可用 Data URI 或 Blob URL，用完释放对象 URL。
 - [静态资源优化](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-asset-optimization)适用于 9.53.3+ 且平台启用的新发布。入口 JS/CSS、首屏关键小图放在根 `assets/` 外，按需把延后素材独立放到 `assets/`，不要内联或从包中删除。平台可能外移素材，离线缺失需占位或重试。按 ZIP 验收规则统一相对路径。
 - [媒体](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-media)允许用户操作触发 `getUserMedia`，分别核对相机、麦克风权限与授权。文件选择只开放图片和视频，`accept` 不扩展范围。支持内联音视频播放，不扩展包内文件类型。可用 `alert/confirm` 和触摸、指针事件。
-- [存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage)按场景选 9.46+ Storage、9.49+ 本工具文件系统、9.51+ 内测云存储。只有明确低版本必要兼容或历史迁移才访问浏览器存储。未知版本、缺 SDK 和调用失败不回退。
+- [存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage)按场景选 9.46+ Storage、9.49+ 本工具文件系统、9.51+云存储。只有明确低版本必要兼容或历史迁移才访问浏览器存储。未知版本、缺 SDK 和调用失败不回退。
 
 ## Worker 与绘制
 

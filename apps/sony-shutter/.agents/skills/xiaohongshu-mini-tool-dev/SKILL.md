@@ -25,7 +25,8 @@ node "<skill-dir>/scripts/guide.mjs" album --json
 | 任务 | 必读内容与专题 |
 |---|---|
 | 需求判断、改写 H5、排查白屏 | [容器能力](references/container-capabilities.md)，`migrate` 包含离线改写、H5 跨端适配、资源与禁用项 |
-| 付费功能、云存储、排行榜、AI 文本生成、分享、发布笔记 | [平台接口与接入示例](references/native-apis.md)，`featured` 汇总当前五类 API 和付费配置入口 |
+| 付费功能、云存储、排行榜、AI 文本生成、分享、发布笔记 | [平台接口与接入示例](references/native-apis.md)，`featured` 包含赞赏、关闭挽留与付费配置入口 |
+| 排行榜与云端存档 | `leaderboard` 查结算、个人名次与上传授权，`cloud` 查本地迁移、跨端同步及共用错误码。9.51+ 仍需探测方法与权限 |
 | 其他端能力 | 读同一接口参考、`permissions`、`api.call`、`api.client-version` 和对应方法专题，未知方法查 `api.index` |
 | 媒体保存、全屏、游戏与图形 | 按需用 `album`、`fullscreen`、`graphics`，分别覆盖混合媒体、窗口与分享、Worker 与 WebGL 验收 |
 | 交付与迁移验收 | [发布检查](references/release-checklist.md)，`ship` 核对 ZIP、首屏、构建、静态资源与权限，另读相关通知 |

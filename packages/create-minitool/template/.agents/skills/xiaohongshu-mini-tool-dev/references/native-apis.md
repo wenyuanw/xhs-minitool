@@ -1,6 +1,6 @@
 # 平台能力与接入示例
 
-2026-12-18 核对[官方 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)。新任务用 `pnpm guide featured` 读取当前专题与下线通知。示例从脚手架 `src/main.js` 调用，先从 `./lib/minitool.js` 导入 `callMiniTool` 和 `generateText`。带 await 的调用放在异步函数内，调用方捕获错误、保留用户输入并提示处理方式。无此辅助模块的项目按下方调用约定直接使用 SDK。
+2026-12-24 核对[官方 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)。新任务用 `pnpm guide featured` 读取当前专题与下线通知。示例从脚手架 `src/main.js` 调用，先从 `./lib/minitool.js` 导入 `callMiniTool` 和 `generateText`。新版模板可用 `await hasMiniToolMethods(9510, ['submitScore', 'getRankList', 'getMyRank'])` 预检版本和方法（从同一模块导入），仍需处理实际调用失败。带 await 的调用放在异步函数内，调用方捕获错误、保留用户输入并提示处理方式。无此辅助模块的项目按下方调用约定直接使用 SDK。
 
 ## 创服重点能力
 
@@ -8,11 +8,11 @@
 
 在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)核对开通资格、模式与价格。[小工具服务协议第六章](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1)规定免费与付费模式选定后不能互换，定价与调整以当前平台规则为准。设置前确认用户意图。分别验证未购买、已购买和再次进入。当前公开 API 清单没有下单、查单或校验购买权益的方法，不在 H5 自建支付或用本地标记放行。
 
-[赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward)与[关闭挽留](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention)均为 9.53.3+ 内测。创服已开通才展示主动触发的 `rewardAuthor()`。`setCloseRetentionEnabled({ enabled: true })` 依赖赞赏，仅当前容器有效，默认关闭。两者都不能证明付款或返回金额。
+[赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward)与[关闭挽留](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention)要求 9.53.3+。创服已开通才展示主动触发的 `rewardAuthor()`。`setCloseRetentionEnabled({ enabled: true })` 依赖赞赏，仅当前容器有效，默认关闭。两者都不能证明付款或返回金额。
 
-### 2. [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) · 9.51+ 内测
+### 2. [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) · 9.51+
 
-同一账号在本工具内跨设备恢复。每批最多 100 条，单条 `content` 为完整对象，序列化后最多 65536 UTF-8 字节。`updateCloudStorage` 按 id 整行覆盖，`removeCloudStorage` 传非重复 `ids`，删除不可恢复。分页保持查询条件并沿用 `nextCursor`。读取失败不能显示为空。
+运行 `pnpm guide cloud`。同一账号在本工具内跨设备恢复。只同步用户需要的业务字段，先读完所有页再合并。多端更新没有版本锁，按业务记录解决冲突并保留删除状态。每批最多 100 条，单条 `content` 为完整对象，序列化后最多 65536 UTF-8 字节。`updateCloudStorage` 按 id 整行覆盖，`removeCloudStorage` 传非重复 `ids`，删除不可恢复。分页保持查询条件并沿用 `nextCursor`。读取失败不能显示为空。
 
 ```js
 // draftId 在创建草稿时生成并随草稿保留。结果不确定时，下次只做查询。
@@ -44,11 +44,11 @@ async function findDraft(collection, draftId) {
 }
 ```
 
-逐项判断 `SUCCESS`、`FAILED`、`UNKNOWN`。错误 2004 也需查询核对。1006 未授权时隐藏云端入口，保留本地草稿。云存储和排行榜均应节流、缓存，遇 2009 降频，禁止游戏逐帧调用。
+逐项判断 `SUCCESS`、`FAILED`、`UNKNOWN`。错误 2004 也需查询核对。1006 或 10003 拒绝时隐藏云端入口，保留本地草稿。云存储和排行榜均应节流、缓存，遇 2009 降频，禁止游戏逐帧调用。
 
-### 3. [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) · 9.51+ 内测
+### 3. [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) · 9.51+
 
-`submitScore` 必须在创服勾选**用户头像昵称授权**。仅在结算时提交有限绝对分数（±1,000,000 内）。榜位 1–5，周期 `all/month/week/day`。平台保留最好成绩。昵称仅展示，允许为空。
+运行 `pnpm guide leaderboard`。`submitScore` 必须在创服勾选**用户头像昵称授权**。仅在结算时提交有限绝对分数（±1,000,000 内）。榜位 1–5，周期 `all/month/week/day`。一次提交覆盖四个周期，各自保留最高分。榜单按周期缓存 30–60 秒，提交成功后失效。昵称仅在内存中展示，允许为空。
 
 ```js
 await callMiniTool('submitScore', { board: 1, score });
@@ -59,7 +59,7 @@ const label = { OVER_LIMIT: '500+', NO_SCORE: '本期无成绩', NOT_PARTICIPATI
 rankEl.textContent = mine.status === 'EXACT' ? String(mine.rank) : label[mine.status] || '排名待确认';
 ```
 
-1005 未授权时隐藏榜单，2002 尚未就绪时显示加载状态并有限退避。只有成功返回的空列表能表示空榜。
+1005 或 10003 拒绝时隐藏榜单，2002 尚未就绪时显示加载状态并有限退避。只有成功返回的空列表能表示空榜。
 
 ### 4. [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) · appId 内测加白
 

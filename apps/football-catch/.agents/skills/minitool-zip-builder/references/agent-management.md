@@ -31,6 +31,15 @@
 - 写入操作（`upload`、`preview`、`submit`、`edit`）逐项先 `--dry-run`，核对 `RESULT_JSON.plan` 中的账号、环境、目标和输入。该动作获准后用对应计划的 `--confirm "<planHash>"` 执行，`submit` 还须先满足第 4 步的手机预览和资料确认要求。输入变化重新预检。进度 100% 仍需核对最终 `RESULT_JSON`。遇到 `OUTCOME_UNKNOWN` 先查远端，无法确定时不要重复写入。
 - 手机预览需要上传代码包。用回执中的 fileId、md5 生成预览，单独预览无需索取完整送审资料。用 `preview` 的 `--qr-out` 交付可扫码的预览二维码及预览链接。二维码展示失败时先复用已有链接恢复二维码。登录扫码、模拟器运行都不能代替手机预览。
 
+### 预览前核对能力与价格
+
+按创服管理 Skill 的 `references/workflows.md` 和当次 `config` 核实，以下字段按 redapp-cli 1.0.7 整理。用 `redapp config --source thirdAgent --agent` 查询第三方 Agent 来源时不传 appId。此结果只说明账号可选项，已有作品还要核对原配置。
+
+- 追踪实际调用，区分未用、已用、待确认。向用户说明本次免费、付费价格或沿用原设置，并列出需要的权限。以下配置用于 `submit`，不要塞进 `preview` 或 `edit`。
+- 排行榜须核对 `advancedAbilityOptions` 的可见选项及 `authorizations`，说明榜单展示身份需要用户头像昵称权限。把 `apiCloudStore` 同时合并到 `advancedAbilities` 与 `authorizations`，去重并保留其他选择。仅使用云存储无需据此申请头像昵称。数组传完整选择，勿用空数组占位。`ai_chat` 可选时仍需核对 AI 上传限制。
+- `configs.canSetPaid` 为字符串 `"true"` 才考虑付费，核对 `minPrice`、`maxPrice` 与原模式。`paySetting` 使用 `payMode: 0` 表示免费，付费使用 `payMode: 1` 和元数字符串 `price`（正数，最多一位小数）。原作品改价可填 `priceChangeReason`。不擅自改价或切换模式。
+- `configs.canSetReward` 为字符串 `"true"` 时核对 `rewardAbility.rewardEnabled` 和 `rewardMessage`。赠言最多 15 个 Unicode 码点，有更低的 `configs.rewardMessageMaxLength` 时采用更低值，不含空白或表情。开启时不能显式填空串。更新沿用原值时省略赠言，空串会清空。未获授权不更改付费或赞赏。
+
 ## 4. 确认资料、提交审核与跟踪
 
 1. 按当前表单核对名称、简介（各最多 14 个字符）、图标（1:1，最多 5 MiB）、封面（3:4，最多 10 MiB）、版本、类目和实际需要的权限。新建不填 appId，更新核对已选 appId 和未使用的新版本号。单独修改基础资料走 `edit`，先核对需要保留的字段。

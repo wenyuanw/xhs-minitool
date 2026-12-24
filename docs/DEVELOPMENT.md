@@ -76,7 +76,9 @@ pnpm site:deploy     # 需已 wrangler login
 
 ```sh
 pnpm guide                             # 实时专题目录
-pnpm guide featured                    # 创服六项重点能力
+pnpm guide featured                    # 创服重点能力与赞赏
+pnpm guide leaderboard                 # 结算、周期、排名和权限
+pnpm guide cloud                       # 本地迁移、跨端合并与错误码
 pnpm guide search submitScore          # 用当前 API 清单反查方法名
 pnpm guide core --list                 # 只列官方索引中的核心文档
 pnpm --silent guide ship notices --json  # 正文、修订号、ETag 及网页链接
@@ -94,7 +96,7 @@ pnpm test:tools                        # 平台调用、校验器回归与副本
 
 - 开发技能的 `references/native-apis.md` 和 `container-capabilities.md` 是两份能力说明的维护源。打包技能中的 `jsbridge-api.md` 和 `device-capabilities.md` 由同步命令生成。
 - 校验器及回归测试修改 `packages/minitool-validate/scripts/`。两版 ZIP 审计修改根打包技能的 `scripts/`。同步命令会刷新打包器的 Node 审计脚本、脚手架和已有示例中的两套技能。删除废弃文件时也要检查各副本，脚本不删除额外文件。
-- 模板平台方法维护在 `packages/create-minitool/template/src/lib/minitool.js`，计数存储维护在同目录的 `counter.js`，同步到 hello-minitool。平台接口或开放范围变更时，同时更新使用说明、官网「容器约束」「官方资源」和回归测试。
+- 版本和方法探测维护在 `shared/mini-client.js`，会同步到模板和示例。模板平台方法维护在 `packages/create-minitool/template/src/lib/minitool.js`，计数存储维护在同目录的 `counter.js`，同步到 hello-minitool。平台接口或开放范围变更时，同时更新使用说明、官网「容器约束」「官方资源」和回归测试。
 - 用 `pnpm site:build` 和 `pnpm validate` 检查示例与文档。官方 CLI 开放上传预检时可用 `redminitool upload --file ./tool.zip --type pkg --dry-run --json` 做官方本地预检。实测 0.2.2 返回 `CAPABILITY_DISABLED`。此时使用打包技能内的 ZIP 审计脚本，并标明官方预检未完成。静态检查与真机测试分别报告。
 
 ## 发版（版本 + Changelog + npm）

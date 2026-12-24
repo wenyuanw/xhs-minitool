@@ -46,6 +46,6 @@ pnpm validate  # 上传前检查（推荐）
 
 不知道专题 ID 时，运行 `pnpm guide search 屏幕常亮` 或 `pnpm guide search submitScore`。运行 `pnpm guide core --list` 查看[官方 llms.txt](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt) 列出的核心文档。发布前用 `pnpm guide ship notices` 核对 ZIP、首屏和平台通知。需要向 Agent 提供正文和版本依据时用 `pnpm --silent guide ship notices --json`。
 
-- `src/lib/minitool.js` 提供 `getClientVersion`、`callMiniTool`、`generateText` 和 `contentTop`。云存储、排行榜与 AI 需确认内测资格。分享仅支持 9.53+ 全屏。付费在创服配置，赞赏回调不能证明购买。
+- `src/lib/minitool.js` 提供 `hasMiniToolMethods`、`getClientVersion`、`callMiniTool`、`generateText` 和 `contentTop`。用 `pnpm guide cloud` 和 `pnpm guide leaderboard` 查 9.51+ 跨设备存储和排行榜。未授权时隐藏入口，提交成绩需勾选用户头像昵称授权。AI 仍需内测加白。分享仅支持 9.53+ 全屏。付费在创服配置，赞赏回调不能证明购买。
 - `src/lib/counter.js` 在 9.46+ 使用容器 Storage，读写 JSON 字符串。未知版本、无 SDK 和读取失败只在当前页面计数。旧浏览器计数仅在确认容器无记录时迁移。
 - 运行构建和检查需要 Python 3、zip、zipinfo 和 unzip。手动上传时按当次改写口令使用指定 Skill，按[权限通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check)核对需要勾选的权限，并用同一份 ZIP 在模拟器及真机测试。
