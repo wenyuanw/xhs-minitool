@@ -1360,3 +1360,35 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+.favorite-sync:not([hidden]) {
+  display: flex;
+  align-items: center;
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid var(--rose-200);
+  background: var(--gradient-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  font-size: 15px;
+}
+.favorite-sync svg { flex-shrink: 0; margin-right: 10px; color: #c73f7c; }
+.favorite-sync p { margin: 5px 0 0; font-size: 12px; line-height: 1.5; color: #76616d; }
+.favorite-sync button {
+  margin-left: 10px;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--rose-100);
+  color: #9f215c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.favorite-sync button:disabled { opacity: .65; }
+@media (max-width: 360px) {
+  .favorite-sync svg { display: none; }
+}

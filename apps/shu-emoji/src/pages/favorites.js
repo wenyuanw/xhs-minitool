@@ -1,5 +1,6 @@
 import { navigate } from '../router.js';
-import { getFavorites, storageHint } from '../lib/db.js';
+import { favoriteSync, getFavorites, storageHint } from '../lib/db.js';
+import { showToast } from '../components/toast.js';
 import { getByEmoji } from '../lib/search.js';
 import { searchBoxHtml, bindSearchBox } from '../components/search-box.js';
 import { burstSparkles } from '../components/sparkle.js';
@@ -24,6 +25,15 @@ export async function renderFavorites(root) {
       </div>
     </div>
 
+    <div class="favorite-sync" hidden>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 18a5 5 0 0 1-.5-10A6.5 6.5 0 0 1 18 9a4.5 4.5 0 0 1 0 9"/>
+        <path d="m9 15 3-3 3 3m-3-3v9"/>
+      </svg>
+      <div><strong>收藏云同步</strong><p>与当前账号合并收藏和取消记录。换设备后再点一次即可恢复。</p></div>
+      <button type="button" id="sync-favorites">立即同步</button>
+    </div>
+
     ${
       items.length
         ? `
@@ -46,6 +56,29 @@ export async function renderFavorites(root) {
   root.querySelector('#back')?.addEventListener('click', () => navigate('/'));
   root.querySelector('#go-home')?.addEventListener('click', () => navigate('/'));
 
+  const sync = root.querySelector('#sync-favorites');
+  const input = root.querySelector('#fav-q');
+  async function synchronize() {
+    sync.disabled = true;
+    sync.textContent = '同步中…';
+    const message = await favoriteSync.run(getByEmoji);
+    if (!root.contains(sync)) return;
+    const filter = input?.value;
+    await renderFavorites(root);
+    const nextInput = root.querySelector('#fav-q');
+    if (filter && nextInput) {
+      nextInput.value = filter;
+      nextInput.dispatchEvent(new Event('input'));
+    }
+    showToast(message, 2800);
+  }
+  favoriteSync.available().then(enabled => {
+    if (!enabled || !root.contains(sync)) return;
+    sync.parentElement.hidden = false;
+    sync.addEventListener('click', synchronize);
+    if (favoriteSync.running) synchronize();
+  });
+
   const grid = root.querySelector('#fav-grid');
   const countEl = root.querySelector('#fav-count');
 
@@ -58,7 +91,6 @@ export async function renderFavorites(root) {
 
   if (grid) {
     bindSearchBox(root, { onSubmit: () => {} });
-    const input = root.querySelector('#fav-q');
     input?.addEventListener('input', () => {
       const q = input.value.trim().toLowerCase();
       let visible = 0;
