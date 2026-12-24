@@ -98,7 +98,7 @@ my-tool/
 | 打包 | `xhs-minitool-pack` | 整理 `xhs-tool/` 并打成 zip |
 | 校验 | `xhs-minitool-validate` | 上传前扫描常见兼容问题 |
 
-四个包同版本发布，当前为 **0.2.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
+四个包同版本发布，当前为 **0.3.0**。变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 仓库里的示例
 

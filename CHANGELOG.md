@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-12-24
+
+### Minor Changes
+
+- 脚手架新增 hasMiniToolMethods，可在显示入口前核对客户端版本和所需方法。
+- 新增 `pnpm guide leaderboard` 和 `pnpm guide cloud`，同步官网、模板和两套 Skills 的权限、赞赏与托管说明。
+- 校验器提示云存储的写入核对、排行榜的双项勾选和赞赏配置。
+
 ## 0.2.0 - 2026-12-18
 
 ### Minor Changes
