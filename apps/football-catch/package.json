@@ -2,7 +2,7 @@
   "name": "football-catch",
   "version": "0.1.0",
   "private": true,
-  "description": "绿茵门神 —— 接住掉落的足球，小心红黄牌，冲刺高分",
+  "description": "接住足球、躲开红牌，结算后在小红书查看单局得分榜。",
   "type": "module",
   "scripts": {
     "dev": "vite",

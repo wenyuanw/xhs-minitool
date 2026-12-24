@@ -1,4 +1,5 @@
 import './styles/app.css';
+import { rankPanel } from '../../../shared/rank-panel.js';
 import { openGameStorage } from './lib/storage.js';
 import { showToast } from './lib/toast.js';
 import {
@@ -159,6 +160,9 @@ async function persistGame() {
   updateBestLabels();
   if (!saved) showToast(storage.mode === 'memory' ? '存储超时，后续成绩仅本次有效' : '未确认保存，下一次修改会重试', 2700);
 }
+
+const ranks = rankPanel('门神得分榜', '分');
+ranks.bind(document);
 
 function showScreen(name) {
   els.home.hidden = name !== 'home';
@@ -352,7 +356,7 @@ function loseLife(reason) {
   state.heatLeft = 0;
   state.heatUnlocked = 0;
   state.shake = 12;
-  showToast(reason);
+  if (state.lives > 0) showToast(reason);
   sfxMiss();
   if (state.lives <= 0) {
     endGame();
@@ -1075,6 +1079,7 @@ function endGame() {
   sfxOver(isNew || rank.tone === 'legend');
   stopMusic();
   showScreen('over');
+  ranks.settle(state.score);
   replayOverEnter();
 }
 

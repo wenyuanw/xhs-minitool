@@ -109,7 +109,8 @@ body {
   position: relative;
   justify-content: center;
   align-items: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .home-pitch {
@@ -833,7 +834,8 @@ body {
   position: relative;
   justify-content: center;
   align-items: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .over-fx {
@@ -1176,4 +1178,36 @@ body {
   .home-pitch {
     height: 22%;
   }
+}
+
+.home-menu [data-ranks], .over-score [data-ranks] {
+  background: #fff3cf;
+  border-color: #e5bc61;
+  color: #73501d;
+  gap: 0;
+}
+.over-score [data-ranks] { margin-top: 8px; }
+@media (max-width: 375px) {
+  .home-menu { gap: 5px; }
+  .home-menu button { padding: 0 6px; }
+}
+
+/* Auto margins center a short stage and let a tall stage scroll from its top. */
+.screen--home, .screen--over { justify-content: flex-start; }
+.home-stage, .over-stage { margin: auto 0; flex-shrink: 0; max-width: 100%; }
+@media (max-height: 710px) {
+  .over-stage { gap: 10px; }
+  .over-score { padding: 10px 12px; }
+  .over-score__value { font-size: 2.6rem; }
+  .over-stats { padding: 8px; }
+  .over-record { margin-top: 5px; padding: 4px 12px; }
+  .over-stage .home-actions { flex-direction: row; gap: 8px; }
+  .over-stage .btn { min-width: 0; flex: 1; padding: 0 6px; font-size: 1rem; }
+}
+@media (max-height: 610px) {
+  .home-stage, .home-actions, .over-stage { gap: 8px; }
+  .tool-brand__logo { width: 68px; height: 68px; margin: 5px auto; border-radius: 19px; }
+  .tool-brand__title, .over-rank__title { font-size: 1.65rem; margin-bottom: 4px; }
+  .howto { padding: 6px; }
+  .over-rank__desc { font-size: .83rem; }
 }
