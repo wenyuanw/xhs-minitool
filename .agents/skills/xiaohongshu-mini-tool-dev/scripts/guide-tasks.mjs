@@ -10,7 +10,7 @@ export const tasks = {
     title: '创服重点能力、赞赏与权限通知',
     topics: ['permissions', 'api.index', 'api.call', 'api.client-version', 'api.cloud-storage',
       'api.leaderboard', 'api.reward', 'api.close-retention', 'api.ai-text', 'api.share', 'api.post-note', 'api.follow-author'],
-    note: '付费模式与价格在创服设置。请核对当前 API 清单及服务协议，赞赏不能用作购买凭据。\nhttps://creator.xiaohongshu.com/new/red-app\nhttps://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1',
+    note: '付费模式、价格与赞赏可在创服或具备资格时通过第三方 Agent 提审配置；首次发布选定免费或付费后不能互换。请核对当前 API 清单及服务协议，赞赏不能用作购买凭据。\nhttps://creator.xiaohongshu.com/new/red-app\nhttps://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1',
   },
   leaderboard: {
     title: '排行榜 · 提交成绩与查询名次',
@@ -24,5 +24,8 @@ export const tasks = {
   fullscreen: { title: '全屏笔记、顶部避让与分享', topics: ['fullscreen-note', 'api.window', 'api.client-version', 'api.call', 'api.share'] },
   graphics: { title: '游戏、WebGL、Worker 与真机指标', topics: ['perf.graphics', 'worker', 'perf.metrics'] },
   ship: { title: 'ZIP 验收、首屏与发布权限', topics: ['h5.zip', 'perf.startup', 'perf.build', 'asset-hosting', 'permissions'] },
-  agent: { title: 'Agent 托管与开发环境接入', topics: ['agent-workflow', 'agent-setup', 'permissions', 'api.leaderboard', 'api.reward'] },
+  agent: {
+    title: 'Agent 托管、高级能力与付费赞赏配置',
+    topics: ['agent-workflow', 'agent-setup', 'permissions', 'api.ai-text', 'api.leaderboard', 'api.reward', 'api.close-retention'],
+  },
 };

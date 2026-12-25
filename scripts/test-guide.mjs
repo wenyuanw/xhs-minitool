@@ -108,5 +108,7 @@ test('cloud, leaderboard and creator tasks include operational prerequisites', a
   const result = await queryGuide(['cloud', 'leaderboard'], { ...fixture({ topics }), list: true });
   assert.deepEqual(result.documents.map(d => d.slug).sort(), Object.values(topics).map(t => t.documents[0].slug).sort());
   for (const id of ['api.reward', 'api.close-retention']) assert.ok(tasks.featured.topics.includes(id));
-  assert.ok(tasks.agent.topics.includes('permissions'));
+  for (const id of ['permissions', 'api.ai-text', 'api.leaderboard', 'api.reward', 'api.close-retention']) {
+    assert.ok(tasks.agent.topics.includes(id));
+  }
 });

@@ -123,8 +123,9 @@ def main() -> int:
                 "WORKER_SOURCE", "WORKER_IMPORT", "MISSING_LOCAL_RESOURCE", "WORKER_DYNAMIC"}),
             ("platform_config", '<script src="./app.js"></script>', {
                 "app.js": "callMiniTool('submitScore', {score: 2}); api.queryCloudStorage({});"
-                          "callMiniTool('setCloseRetentionEnabled', {enabled: true});",
-            }, {"RANK_PERMISSION", "CLOUD_REVIEW", "REWARD_REVIEW"}),
+                          "callMiniTool('setCloseRetentionEnabled', {enabled: true});"
+                          "window.xhs.AI.createModel('DeepSeek-V4.1-Flash-1017');",
+            }, {"RANK_PERMISSION", "CLOUD_REVIEW", "REWARD_REVIEW", "AI_ABILITY"}),
             ("restricted", '<script src="./app.js"></script>', {
                 "app.js": "navigator.geolocation.getCurrentPosition(); navigator.wakeLock.request();"
                           "api.followAuthor(); ai.createModel('deepseek-v4-flash');"

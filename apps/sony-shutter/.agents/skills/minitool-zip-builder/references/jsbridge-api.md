@@ -1,12 +1,12 @@
 # 平台能力与接入示例
 
-2026-12-24 核对[官方 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)。新任务用 `pnpm guide featured` 读取当前专题与下线通知。示例从脚手架 `src/main.js` 调用，先从 `./lib/minitool.js` 导入 `callMiniTool` 和 `generateText`。新版模板可用 `await hasMiniToolMethods(9510, ['submitScore', 'getRankList', 'getMyRank'])` 预检版本和方法（从同一模块导入），仍需处理实际调用失败。带 await 的调用放在异步函数内，调用方捕获错误、保留用户输入并提示处理方式。无此辅助模块的项目按下方调用约定直接使用 SDK。
+2026-12-25 核对[官方 API 一览](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)。新任务用 `pnpm guide featured` 读取当前专题与下线通知。示例从脚手架 `src/main.js` 调用，先从 `./lib/minitool.js` 导入 `callMiniTool` 和 `generateText`。新版模板可用 `await hasMiniToolMethods(9510, ['submitScore', 'getRankList', 'getMyRank'])` 预检版本和方法（从同一模块导入），仍需处理实际调用失败。带 await 的调用放在异步函数内，调用方捕获错误、保留用户输入并提示处理方式。无此辅助模块的项目按下方调用约定直接使用 SDK。
 
 ## 创服重点能力
 
 ### 1. 付费功能
 
-在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)核对开通资格、模式与价格。[小工具服务协议第六章](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1)规定免费与付费模式选定后不能互换，定价与调整以当前平台规则为准。设置前确认用户意图。分别验证未购买、已购买和再次进入。当前公开 API 清单没有下单、查单或校验购买权益的方法，不在 H5 自建支付或用本地标记放行。
+可在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)或在具备资格时通过第三方 Agent（`redapp-cli`）提审配置付费模式、价格与赞赏，开通条件与创服一致。[小工具服务协议第六章](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1)规定首次发布选定免费或付费模式后不能互换，定价与调整以当前平台规则为准。设置前确认用户意图。分别验证未购买、已购买和再次进入。当前公开 API 清单没有下单、查单或校验购买权益的方法，不在 H5 自建支付或用本地标记放行。
 
 [赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward)与[关闭挽留](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention)要求 9.53.3+。创服已开通才展示主动触发的 `rewardAuthor()`。`setCloseRetentionEnabled({ enabled: true })` 依赖赞赏，仅当前容器有效，默认关闭。两者都不能证明付款或返回金额。
 
@@ -63,7 +63,7 @@ rankEl.textContent = mine.status === 'EXACT' ? String(mine.rank) : label[mine.st
 
 ### 4. [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) · appId 内测加白
 
-`window.xhs.AI.createModel('DeepSeek-V4.1-Flash-1017').generateText({ messages })` 只提供非流式文本。可选 `dots-3-note-prev`。依据[模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement)清理旧模型。禁带第三方密钥、服务地址或外部请求。内测 AI 工具当前无法通过第三方 Agent 上传，见[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。
+`window.xhs.AI.createModel('DeepSeek-V4.1-Flash-1017').generateText({ messages })` 只提供非流式文本。可选 `dots-3-note-prev`。依据[模型下线通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-ai-text-model-retirement)清理旧模型。禁带第三方密钥、服务地址或外部请求。上传或通过第三方 Agent 提审时须勾选高级能力「AI 对话能力」（按当次 `config` 将 `ai_chat` 合并入 `advancedAbilities`），未勾选则无法使用 AI 对话。
 
 ```js
 const { text, requestId } = await generateText([{ role: 'user', content: input.value }]);

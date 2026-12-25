@@ -34,16 +34,16 @@ pnpm guide api.leaderboard api.client-version api.call</code></pre>
 
   <h2>创服重点能力</h2>
   <ul>
-    <li><a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">付费功能与定价规则</a>由创服配置，选择模式前阅读第六章。</li>
+    <li><a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">付费功能与定价规则</a>可在创服或具备资格时通过第三方 Agent 提审配置，首次发布选定免费或付费后不能切换。</li>
     <li><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a>和<a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a>支持 9.51+，提交成绩前要在创服勾选用户头像昵称授权。</li>
     <li><a href={guide + '/docs/platform-api-reward'}>赞赏</a>与<a href={guide + '/docs/platform-api-close-retention'}>关闭挽留</a>支持 9.53.3+，需核对创服开关。</li>
-    <li><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a>需 appId 加白，接入前检查<a href={guide + '/docs/notice-ai-text-model-retirement'}>模型下线通知</a>。</li>
+    <li><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a>需 appId 加白，上传或通过 Agent 提审时须勾选「AI 对话能力」，接入前检查<a href={guide + '/docs/notice-ai-text-model-retirement'}>模型下线通知</a>。</li>
     <li><a href={guide + '/docs/platform-api-share'}>分享</a>适用于全屏容器，<a href={guide + '/docs/platform-api-post-note'}>发布笔记</a>会将用户作品带到发布页。</li>
   </ul>
   <p>其他能力见<a href={guide + '/docs/platform-api-list'}>API 一览</a>。同步检查<a href={guide + '/docs/notice-permission-check'}>权限校验升级</a>和<a href={guide + '/docs/notice-follow-popup-retirement'}>关注弹窗下线</a>。</p>
 
   <h2>用 Agent 创作</h2>
-  <p>从<a href="/docs/agent-management/">Agent 托管指南</a>了解如何获取管理口令、连接账号、扫码预览和送审。平台当前支持范围见<a href={guide + '/docs/container-runtime'}>第三方 AI 工具开发指南</a>。只配置本地开发环境时，参考<a href={guide + '/docs/agent-setup'}>通用 Agent 接入说明</a>。</p>
+  <p>从<a href="/docs/agent-management/">Agent 托管指南</a>了解如何获取管理口令、连接账号、扫码预览、配置付费与赞赏、勾选 AI 对话能力和排行榜并送审。平台当前支持范围见<a href={guide + '/docs/container-runtime'}>第三方 AI 工具开发指南</a>。只配置本地开发环境时，参考<a href={guide + '/docs/agent-setup'}>通用 Agent 接入说明</a>。</p>
 
   <h2>打包与发布</h2>
   <p>按<a href={guide + '/docs/h5-zip'}>ZIP 验收规范</a>检查产物。在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>手动上传时，复制当次完整改写口令，使用其中指定的 Skill 与版本。仓库内的开发技能供日常工作使用，不能代替上传页校验。</p>

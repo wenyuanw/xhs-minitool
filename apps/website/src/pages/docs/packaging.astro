@@ -30,7 +30,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <p>
     即使已经 <code>build</code> 过，也建议单独跑一次校验。它会扫描常见问题，比如：用了内联脚本、引用了外链资源、文件类型不允许等。
   </p>
-  <p>终端里标成 <strong>ERROR</strong> 的必须修掉；<strong>WARNING</strong> 建议逐条确认。<strong>INFO</strong> 会提示检查排行榜授权、云存储写入结果、赞赏等配置。静态检查无法验证账号权限。</p>
+  <p>终端里标成 <strong>ERROR</strong> 的必须修掉；<strong>WARNING</strong> 建议逐条确认。<strong>INFO</strong> 会提示检查 AI 对话能力、排行榜授权、云存储写入结果、赞赏等配置。静态检查无法验证账号权限。</p>
 
   <h2>zip 包长什么样才算对</h2>
   <p>打开 zip 后，应该<strong>直接看到</strong> <code>index.html</code>，而不是先看到一层多余的文件夹。</p>
@@ -56,7 +56,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
   <p>检查创服权限勾选，并用同一份 ZIP 在模拟器和 Android、iOS 真机测试授权、取消、断网和恢复。</p>
 
   <h2>上传到哪里</h2>
-  <p>选择<a href="/docs/agent-management/">Agent 托管</a>时，按创服当次口令接入 <code>redapp-cli</code>，让 Agent 上传并生成手机预览码。上面的 <code>redminitool</code> 预检结果只适用于开发工具。</p>
+  <p>选择<a href="/docs/agent-management/">Agent 托管</a>时，按创服当次口令接入 <code>redapp-cli</code>，让 Agent 上传、生成手机预览码、按账号资格配置付费与赞赏并勾选 AI 对话能力和排行榜后送审。上面的 <code>redminitool</code> 预检结果只适用于开发工具。</p>
   <p>
     手动上传时打开
     <a href="https://creator.xiaohongshu.com/new/red-app" target="_blank" rel="noopener"

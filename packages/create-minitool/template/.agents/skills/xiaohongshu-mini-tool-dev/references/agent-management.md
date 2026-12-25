@@ -4,7 +4,7 @@
 
 ## 1. 取得当次口令，核对两个 Skill
 
-按[第三方 AI 工具开发指南](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)核对当前限制。可在开发机运行 `pnpm guide agent-workflow agent-setup`。使用内测 AI 接口的小工具目前无法通过第三方 Agent 上传，先完成本地验收，再按创服支持的渠道提交。普通 AI 辅助编程不受这项限制。
+按[第三方 AI 工具开发指南](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)核对当前限制。可在开发机运行 `pnpm guide agent` 查看第三方 Agent 指南、权限与高级能力专题。第三方 Agent 提审（`submit`）现已支持设置付费模式与价格、开启赞赏与赠言，以及勾选高级能力「AI 对话能力」和「排行榜」；具体可选项与开通资格以当次 `redapp config --source thirdAgent --agent` 返回及创服规则为准（若官方 `container-runtime` 页面仍保留旧提示，以实时 `config` 与创服为准）。普通 AI 辅助编程不受限制。
 
 - 在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)打开 **Builder Hub → 小工具 → 用 Agent 创作**，勾选 **让 Agent 帮我管理小工具**，点击 **复制开发口令**，把完整口令发给当前 Agent。缺少指定制品时回到这里获取，勿拼接历史口令。
 - `minitool-zip-builder` 负责开发、校验、修复和打包，`redapp-cli` 负责管理，调用 `redapp`。仓库同名打包技能供日常开发，单独核验口令指定的官方版本及路径。保留项目中的维护副本，不将下载包覆盖到仓库源码或放入 ZIP。
@@ -35,13 +35,15 @@
 
 按创服管理 Skill 的 `references/workflows.md` 和当次 `config` 核实，以下字段按 redapp-cli 1.0.7 整理。用 `redapp config --source thirdAgent --agent` 查询第三方 Agent 来源时不传 appId。此结果只说明账号可选项，已有作品还要核对原配置。
 
-- 追踪实际调用，区分未用、已用、待确认。向用户说明本次免费、付费价格或沿用原设置，并列出需要的权限。以下配置用于 `submit`，不要塞进 `preview` 或 `edit`。
-- 排行榜须核对 `advancedAbilityOptions` 的可见选项及 `authorizations`，说明榜单展示身份需要用户头像昵称权限。把 `apiCloudStore` 同时合并到 `advancedAbilities` 与 `authorizations`，去重并保留其他选择。仅使用云存储无需据此申请头像昵称。数组传完整选择，勿用空数组占位。`ai_chat` 可选时仍需核对 AI 上传限制。
-- `configs.canSetPaid` 为字符串 `"true"` 才考虑付费，核对 `minPrice`、`maxPrice` 与原模式。`paySetting` 使用 `payMode: 0` 表示免费，付费使用 `payMode: 1` 和元数字符串 `price`（正数，最多一位小数）。原作品改价可填 `priceChangeReason`。不擅自改价或切换模式。
-- `configs.canSetReward` 为字符串 `"true"` 时核对 `rewardAbility.rewardEnabled` 和 `rewardMessage`。赠言最多 15 个 Unicode 码点，有更低的 `configs.rewardMessageMaxLength` 时采用更低值，不含空白或表情。开启时不能显式填空串。更新沿用原值时省略赠言，空串会清空。未获授权不更改付费或赞赏。
+- 追踪实际调用，区分未用、已用、待确认。向用户说明本次免费、付费价格或沿用原设置，并列出需要的高级能力与权限。以下配置用于 `submit`，不要塞进 `preview` 或 `edit`。
+- 高级能力（「AI 对话能力」与「排行榜」）可单独或同时勾选；数组始终传完整选择，去重并保留其他选择，勿用空数组占位。
+  - **排行榜**：核对 `advancedAbilityOptions` 的可见选项及 `authorizations`，把 `apiCloudStore` 同时合并到 `advancedAbilities` 与 `authorizations`，去重并保留相册等其他权限，并向用户说明榜单展示身份需要「用户头像和昵称」权限。仅使用云存储无需据此申请头像昵称。
+  - **AI 对话能力**：代码调用 `window.xhs.AI` 且 `advancedAbilityOptions` 包含 `ai_chat` 时，把 `ai_chat` 合并到 `advancedAbilities`（未勾选则无法使用 AI 对话）。若账号当次 `config` 未返回 `ai_chat`，先核对账号 / appId 加白资格或在创服确认。
+- **付费**：开通条件与创服一致，`configs.canSetPaid` 为字符串 `"true"` 才考虑付费，核对 `minPrice`、`maxPrice` 与原模式。`paySetting` 使用 `payMode: 0` 表示免费，付费使用 `payMode: 1` 和元数字符串 `price`（正数，最多一位小数）。首次发布时免费、付费模式一旦选定，发布后不能切换，提审前须向用户明确确认；原作品改价可填 `priceChangeReason`。不擅自改价或切换模式。
+- **赞赏**：开通条件与创服一致，`configs.canSetReward` 为字符串 `"true"` 时核对 `rewardAbility.rewardEnabled` 和 `rewardMessage`。赠言最多 15 个 Unicode 码点，有更低的 `configs.rewardMessageMaxLength` 时采用更低值，不含空白或表情。开启时不能显式填空串。更新沿用原值时省略赠言，空串会清空。未获授权不更改付费或赞赏。
 
 ## 4. 确认资料、提交审核与跟踪
 
-1. 按当前表单核对名称、简介（各最多 14 个字符）、图标（1:1，最多 5 MiB）、封面（3:4，最多 10 MiB）、版本、类目和实际需要的权限。新建不填 appId，更新核对已选 appId 和未使用的新版本号。单独修改基础资料走 `edit`，先核对需要保留的字段。
+1. 按当前表单核对名称、简介（各最多 14 个字符）、图标（1:1，最多 5 MiB）、封面（3:4，最多 10 MiB）、版本、类目、实际需要的权限、高级能力（AI 对话能力、排行榜）、付费模式与价格（首次发布后不可切换）及赞赏开关与赠言。新建不填 appId，更新核对已选 appId 和未使用的新版本号。单独修改基础资料走 `edit`，先核对需要保留的字段。
 2. 向用户展示资料摘要，取得**本次手机预览明确通过**和**送审授权**后才可确认 `submit`。“已扫码”、生成二维码或仅授权上传均不足。包、资料、账号、环境、来源或目标变化须重新预览并确认。无法交付可扫码的二维码时停在预览阶段。
-3. 回执 `submitted` 表示已送审。报告 appId、版本、实际状态和待办。用 `status` 或 `history` 查询审核结果、驳回原因及发布状态，按创服展示确认是否已自动发布。查询任务不触发修改或重提。
+3. 回执 `submitted` 表示已送审。报告 appId、版本、实际状态和待办。提交后可在创服查看配置，审核通过后生效。用 `status` 或 `history` 查询审核结果、驳回原因及发布状态，按创服展示确认是否已自动发布。查询任务不触发修改或重提。

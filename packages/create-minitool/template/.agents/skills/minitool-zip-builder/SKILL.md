@@ -2,7 +2,7 @@
 name: minitool-zip-builder
 description: 构建和审查小红书小工具离线 H5 ZIP。用于检查入口、资源、经典 Worker、平台 JS API、兼容性、体积、权限、上传预检和 Agent 托管交付。
 metadata:
-  capabilities_verified_at: "2026-12-24"
+  capabilities_verified_at: "2026-12-25"
   source: "https://miniapp-sandbox.xiaohongshu.com/minitool/guide"
 ---
 
@@ -13,7 +13,7 @@ metadata:
 提交前从[官方 llms.txt](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt)检查新增通知和核心文档。带新版脚本的项目用 `pnpm guide ship notices --list` 查目录，去掉 `--list` 批量读取正文。用 `pnpm guide search 方法名` 找接口，按需读取目标专题。需要结构化验收依据时用 `pnpm --silent guide ship notices --json`，同一任务内复用实际正文、修订号和 ETag。
 
 1. 先看[目录与打包](references/zip-artifact-spec.md)和[容器边界](references/device-capabilities.md)。保留静态首屏，入口 HTML、经典 JS 和关键 CSS 放在根 `assets/` 之外。完整打包，按 `asset-hosting` 处理可延后资源和加载失败。
-2. 涉及付费、云存储、排行榜、AI 文本生成、分享、发布笔记及其他平台能力时，读[接入说明](references/jsbridge-api.md)和相关官方专题。创服付费模式由平台配置。按具体接口核对版本、权限、返回值和降级，检查已下线能力。
+2. 涉及付费、云存储、排行榜、AI 文本生成、分享、发布笔记及其他平台能力时，读[接入说明](references/jsbridge-api.md)和相关官方专题。付费与赞赏可在创服或第三方 Agent 提审时按账号资格配置。按具体接口核对版本、权限、返回值和降级，检查已下线能力。
 3. 按[JS](references/js-compatibility.md)、[CSS](references/css-compatibility.md)和[跨端适配](references/cross-platform-h5.md)检查最终产物。系统为 Android 10+、iOS 18.4+，Android 仍需 ES2017 与 Chrome / WebView 61。宿主按钮按实测避让，品牌头居中。
 4. 按[性能与审计](references/performance-budget.md)检查启动、资源预算、图形降级和 ZIP。工作区项目运行 `pnpm build` 与 `pnpm validate`。官方 CLI 开放上传预检时可再执行 `redminitool upload --file ./tool.zip --type pkg --dry-run --json` 做本地预检。若返回 `CAPABILITY_DISABLED`，按上面的本地审计路径验收，注明官方预检未执行。
 5. 用同一份 ZIP 验证无 SDK、断网、取消与拒绝授权，记录模拟器和 Android、iOS 真机覆盖范围。报告大小、条目、检查结果和未验证条件。静态检查不代表真机或审核通过。

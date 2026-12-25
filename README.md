@@ -64,9 +64,9 @@ pnpm validate  # 上传前检查（推荐）
 1. 登录[创作服务平台](https://creator.xiaohongshu.com/new/red-app)，进入 **Builder Hub → 小工具 → 用 Agent 创作**，勾选「让 Agent 帮我管理小工具」。把当次完整开发口令发给打开了项目的 Agent。
 2. 核对负责开发打包的 `minitool-zip-builder` 和负责作品管理的 `redapp-cli`。同意登录后用小红书 App 扫描授权二维码，按提示输入授权码并确认账号。
 3. 描述需求。构建、校验后允许 Agent 上传本次代码包用于预览，扫描新的预览二维码体验。修改后重新预览。
-4. 核对提审资料，明确告知 Agent「本次预览通过，可以送审」。保留作品 ID 和版本，后续可以查询审核与发布状态。
+4. 核对提审资料、所需权限、高级能力（AI 对话能力、排行榜）、付费模式与价格（首次发布后不可切换）及赞赏赠言，明确告知 Agent「本次预览通过，可以送审」。提交后可在创服查看配置，保留作品 ID 和版本，后续可查询审核与发布状态。
 
-详见[托管操作指南](.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)。运行 `pnpm guide agent-workflow agent-setup` 核对[官方接入限制](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。使用内测 AI 接口的作品暂时不能由第三方 Agent 上传。
+详见[托管操作指南](.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)。运行 `pnpm guide agent` 核对第三方 Agent 指南、权限与高级能力。第三方 Agent 提审现已支持设置付费与赞赏、勾选 AI 对话能力和排行榜，具体可选项与开通资格以当次 `redapp config --source thirdAgent --agent` 返回及创服为准。
 
 ## 创建后的项目
 
@@ -135,10 +135,10 @@ pnpm --silent guide ship notices --json > /tmp/minitool-guide.json
 
 | 能力 | 如何接入 | 关键条件 |
 |---|---|---|
-| [付费功能](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1) | 创服选择付费模式与定价 | 免费与付费模式选定后不能互换。没有公开的 H5 下单或查单接口，赞赏不能用于解锁 |
+| [付费功能](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1) | 创服或具备资格时通过第三方 Agent 配置 | 首次发布选定免费或付费后不能互换，赞赏开通条件与创服一致。没有公开的 H5 下单或查单接口，赞赏不能用于解锁 |
 | [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) | 同账号跨设备恢复，增删改查 | 9.51+，写入逐项确认，结果未知先查再处理 |
 | [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) | 提交分数、查榜单和个人名次 | 9.51+，提交成绩需勾选用户头像昵称授权 |
-| [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) | `window.xhs.AI` 非流式生成文本 | appId 需加白，当前推荐 `DeepSeek-V4.1-Flash-1017`，内测 AI 作品暂不能通过第三方 Agent 上传 |
+| [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) | `window.xhs.AI` 非流式生成文本 | appId 需加白，当前推荐 `DeepSeek-V4.1-Flash-1017`，上传或通过 Agent 提审时须勾选「AI 对话能力」 |
 | [分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share) | `share` 分享卡片或图片 | 9.53+ 全屏容器，成功回调无法证明已送达 |
 | [发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note) | `postNote` 携带图片、视频或实况 | 实况使用 `live_photo_resources`，与 pageType 一样要求 9.43+，由用户完成发布 |
 

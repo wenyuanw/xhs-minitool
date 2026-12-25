@@ -1,6 +1,6 @@
 # 容器能力与迁移边界
 
-2026-12-24 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费功能在创服配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
+2026-12-25 核对[运行环境](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)。区分网页主动联网、平台分发和平台 JS API。网页禁止主动连接外网。平台云存储、排行榜、AI 文本生成、分享和发布笔记按[接口专题](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-list)核对开放条件，不承诺断网完成。付费与赞赏可在创服或具备资格时通过第三方 Agent 配置。页面缺 SDK、无资格或断网时保留输入，说明影响范围。
 
 ## 页面、文件与资源
 

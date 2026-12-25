@@ -5,12 +5,12 @@ const guide = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide';
 
 <DocsLayout slug="container-limits" title="小红书小工具容器限制与平台能力" description="六项创服重点能力、平台接口版本、权限、Worker 与离线 H5 的边界。">
   <h1>容器约束</h1>
-  <p>小工具以离线 H5 包运行。页面不能直接访问外网，但能按条件使用小红书提供的服务。以下内容于 2026-12-24 对照<a href={guide}>官方开发者文档</a>更新，具体以当前账号开放范围和目标客户端为准。</p>
+  <p>小工具以离线 H5 包运行。页面不能直接访问外网，但能按条件使用小红书提供的服务。以下内容于 2026-12-25 对照<a href={guide}>官方开发者文档</a>更新，具体以当前账号开放范围和目标客户端为准。</p>
   <p><strong>上传前核对权限。</strong>按<a href={guide + '/docs/notice-permission-check'}>平台通知</a>，12 月 22 日起，未在上传时勾选的权限会被拦截。已上线作品也要检查相机、麦克风、头像昵称等实际使用的权限。</p>
 
   <h2>创服重点开放的六项能力</h2>
   <h3>付费功能</h3>
-  <p>在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>确认资格、选择模式并定价。按<a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">小工具服务协议第六章</a>，免费和付费模式选定后不能互换。公开 JS API 未提供下单、查单或校验购买权益的方法。9.53.3+ 的<a href={guide + '/docs/platform-api-reward'}>赞赏</a>和<a href={guide + '/docs/platform-api-close-retention'}>赞赏挽留</a>需在创服开通赞赏，回调不能用于解锁付费内容。</p>
+  <p>可在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>或在具备资格时通过第三方 Agent 提审配置付费模式、定价与赞赏，开通条件与创服一致。按<a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">小工具服务协议第六章</a>，免费和付费模式选定后不能互换。公开 JS API 未提供下单、查单或校验购买权益的方法。9.53.3+ 的<a href={guide + '/docs/platform-api-reward'}>赞赏</a>和<a href={guide + '/docs/platform-api-close-retention'}>赞赏挽留</a>需在创服或提审时开通赞赏，回调不能用于解锁付费内容。</p>
 
   <h3><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a> · 9.51+</h3>
   <p>同一用户可以跨设备恢复本工具的存档和草稿。通过 <code>addCloudStorage</code>、<code>queryCloudStorage</code>、<code>updateCloudStorage</code> 和 <code>removeCloudStorage</code> 管理记录。每批最多 100 条，每条 <code>content</code> 是最多 64 KiB 的对象。更新会整行覆盖，写入要逐项检查结果，遇到 <code>UNKNOWN</code> 或错误码 2004 时只查询核实，不直接重发。未授权（1006）时隐藏入口，保留本地操作。</p>
@@ -19,7 +19,7 @@ const guide = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide';
   <p>游戏结算时用 <code>submitScore</code> 提交成绩，上传时勾选<strong>用户头像昵称授权</strong>。<code>getRankList</code> 读取前 100 名，<code>getMyRank</code> 先看状态再展示名次。按日、周、月和总榜分别缓存 30–60 秒。未授权（1005）时隐藏入口，榜单尚未就绪（2002）时稍后重试。</p>
 
   <h3><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a> · 需 appId 加白</h3>
-  <p>使用 <code>window.xhs.AI.createModel</code> 创建模型，<code>generateText</code> 一次返回整段文本。使用 <code>DeepSeek-V4.1-Flash-1017</code> 等当前可用模型。自行裁剪对话并处理限额、内容拦截和空回复。不要嵌入 API 密钥。内测 AI 作品目前无法通过第三方 Agent 上传。</p>
+  <p>使用 <code>window.xhs.AI.createModel</code> 创建模型，<code>generateText</code> 一次返回整段文本。使用 <code>DeepSeek-V4.1-Flash-1017</code> 等当前可用模型。自行裁剪对话并处理限额、内容拦截和空回复。不要嵌入 API 密钥。上传或通过第三方 Agent 提审时须勾选高级能力「AI 对话能力」，未勾选则无法使用 AI 对话。</p>
 
   <h3><a href={guide + '/docs/platform-api-share'}>分享</a> · 9.53+ 全屏容器</h3>
   <p>用 <code>share</code> 分享工具卡片或指定图片。指定的 <code>image_resource</code> 仅用于站内私信，站外使用页面截图海报。每人每工具每天最多拉起 10 次，回调无法证明对方已收到。</p>
