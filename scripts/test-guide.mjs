@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { queryGuide } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-index.mjs';
+import { guideRevisions, queryGuide } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-index.mjs';
 import { guide, tasks } from '../.agents/skills/xiaohongshu-mini-tool-dev/scripts/guide-tasks.mjs';
 
 const root = guide + '/docs/';
@@ -110,5 +110,76 @@ test('cloud, leaderboard and creator tasks include operational prerequisites', a
   for (const id of ['api.reward', 'api.close-retention']) assert.ok(tasks.featured.topics.includes(id));
   for (const id of ['permissions', 'api.ai-text', 'api.leaderboard', 'api.reward', 'api.close-retention']) {
     assert.ok(tasks.agent.topics.includes(id));
+  }
+});
+
+test('friend rank, invite and image tasks follow the official multi-document topics', async () => {
+  const topics = {
+    permissions: topic('notice-permission-check'),
+    'api.image-processing': topic('image-processing', 'version'),
+    'api.client-version': topic('version'),
+    'api.call': topic('convention'),
+    'api.friend-rank': topic('friend-rank'),
+    'fullscreen-note': topic('fullscreen'),
+    'api.share': topic('share', 'invite'),
+    'image-creation': topic('image-creation-faq'),
+    'api.temp-file': topic('temp-file'),
+    'api.save-media': topic('save-media'),
+    'api.post-note': topic('post-note'),
+  };
+  const { fetcher, requests } = fixture({ topics });
+  const ids = ['friend-rank', 'invite', 'image', 'album'];
+  const result = await queryGuide(ids, { fetcher });
+  assert.deepEqual(result.documents.map(d => d.slug), [
+    'notice-permission-check', 'version', 'convention', 'friend-rank', 'fullscreen',
+    'share', 'invite', 'image-creation-faq', 'image-processing', 'temp-file', 'save-media', 'post-note',
+  ]);
+  assert.equal(new Set(requests).size, requests.length);
+  assert.equal(result.documents.find(d => d.slug === 'version').topics[0], 'api.client-version');
+  for (const id of ['api.friend-rank', 'api.share', 'api.image-processing', 'image-creation']) {
+    assert.ok(tasks.featured.topics.includes(id));
+  }
+});
+
+test('revision checks include index-only and catalog-only pages and fail on incomplete results', async () => {
+  const { fetcher, requests } = fixture({ index: '## 核心文档\n- [新文档](' + root + 'new.md)',
+    topics: { first: topic('one', 'two'), second: topic('two') } });
+  const result = await guideRevisions(fetcher);
+  assert.equal(result[root + 'topics.json'], 'test-cat');
+  for (const key of ['llms.txt', 'skill.md', 'install.md', 'docs/one', 'docs/two', 'docs/new']) {
+    assert.equal(result[guide + '/' + key], 'test-rev');
+  }
+  assert.equal(requests.length, 7);
+  const fallback = await guideRevisions(async (url, options) => {
+    const response = await fetcher(url, options);
+    response.headers.delete('x-minitool-document-revision');
+    response.headers.set('etag', 'W/"tag"');
+    return response;
+  });
+  assert.equal(fallback[guide + '/llms.txt'], '"tag"');
+  assert.equal(fallback[root + 'one'], '"tag"');
+  await assert.rejects(guideRevisions(fixture().fetcher), /text\/html/);
+  await assert.rejects(guideRevisions(async (url, options) => {
+    const response = await fetcher(url, options);
+    response.headers.delete('etag');
+    response.headers.delete('x-minitool-document-revision');
+    return response;
+  }), /缺少修订号/);
+});
+
+test('search separates official API methods from local hints for fields, examples and retired calls', async () => {
+  const { fetcher } = fixture({
+    topics: { ...topicData, 'api.share': topic('share', 'invite') },
+    api: '| [`share`](' + root + 'share.md) | 普通分享 |\n' +
+      '| [`shareWithInvite`](' + root + 'invite.md) | 活动邀请 |',
+  });
+  const invite = await queryGuide(['search', 'shareWithInvite'], { fetcher });
+  assert.deepEqual(invite.documents.map(d => d.slug), ['invite']);
+  assert.deepEqual(invite.documents[0].methods, ['shareWithInvite']);
+  for (const [hint, task] of [['chooseMedia', 'image'], ['friendScore', 'friend-rank'],
+    ['activityId', 'invite'], ['getFollowStatus', 'notices']]) {
+    const result = await queryGuide(['search', hint], { fetcher });
+    assert.deepEqual(result.suggestions.map(s => s.id), [task]);
+    assert.deepEqual(result.documents, []);
   }
 });

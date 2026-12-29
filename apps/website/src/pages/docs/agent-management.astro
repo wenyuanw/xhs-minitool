@@ -17,7 +17,7 @@ const examples = [
   },
   {
     label: '付费与能力',
-    text: '本次首次发布，帮我把小工具设为付费、价格 3 元，开启赞赏并把赠言设为“谢谢你的喜欢！”。如果用到 AI 对话或排行榜，请同时勾选 AI 对话能力和排行榜（联动勾选用户头像和昵称）。请先做 dry-run 展示计划与配置摘要，确认后再送审。',
+    text: '本次首次发布，帮我把小工具设为付费、价格 3 元，开启赞赏并把赠言设为“谢谢你的喜欢！”。按实际使用情况分别勾选 AI 对话和排行榜，使用公开排行榜时核对用户头像和昵称授权。请先做 dry-run 展示计划与配置摘要，确认后再送审。',
   },
   {
     label: '手机预览',
@@ -33,7 +33,7 @@ const examples = [
 <DocsLayout slug="agent-management" title="小红书小工具 Agent 托管、预览与送审" description="从小红书创作服务平台获取开发口令，连接账号，让 Agent 上传小工具、生成手机预览码、提交审核并查询进度。">
   <h1>让 Agent 管理小工具</h1>
   <p>你描述需求、用手机验收效果、确认提审资料。Agent 可以完成开发和打包，按你的授权上传、生成预览码、提交审核并查询进度。</p>
-  <p class="notice">现在通过第三方 Agent 上传小工具时，已支持直接设置<strong>付费</strong>、开启<strong>赞赏</strong>，并勾选<strong>AI 对话能力</strong>和<strong>排行榜</strong>（勾选排行榜会同时勾选「用户头像和昵称」）。免费与付费模式在首次发布选定后不能切换；具体可选项与开通资格以当次 <code>config</code> 返回和创服规则为准。</p>
+  <p class="notice">通过第三方 Agent 提审时，可设置<strong>付费</strong>、开启<strong>赞赏</strong>，并按需勾选<strong>AI 对话</strong>和<strong>排行榜</strong>。免费与付费模式在首次发布选定后不能切换。具体选项以当次 <code>config</code> 返回和创服规则为准。</p>
 
   <ol class="steps">
     <li>
@@ -59,7 +59,8 @@ const examples = [
         <summary>预览前要核对哪些能力和价格？</summary>
         <p><strong>付费：</strong>首次发布可直接让 Agent 设为付费并指定价格；免费、付费模式一旦选定，发布后不能切换。开通条件与创服一致，已有作品不擅自改价或切换模式。</p>
         <p><strong>赞赏：</strong>可直接把赞赏赠言一起发给 Agent 开启赞赏，开通条件与创服一致。账号支持设置不代表未经授权就可以开启或改动。</p>
-        <p><strong>高级能力：</strong>「AI 对话能力」和「排行榜」可单独或同时勾选。用到 AI 对话但未勾选将无法使用；勾选排行榜会同时勾选「用户头像和昵称」，并保留相册等原有权限。仅同步个人存档时无需为云存储申请头像昵称。详见<a href="/docs/agent-management.md">提交字段与核对步骤</a>。</p>
+        <p><strong>AI 对话</strong>已向所有小工具开放，发布时仍须勾选。若当前 Agent 不支持此配置，按<a href="https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime">官方指南</a>改用创服上传并勾选「AI 对话」。</p>
+        <p>勾选<strong>排行榜</strong>时同时核对「用户头像和昵称」，并保留相册等原有权限。仅同步个人存档无需申请头像昵称。好友榜需另行核对作者白名单和玩家授权。详见<a href="/docs/agent-management.md">提交字段与核对步骤</a>。</p>
       </details>
       <p>有问题就把具体操作和现象告诉 Agent。修改后重新扫码体验最新版本。只想看效果，可以在这一步结束。</p>
     </li>

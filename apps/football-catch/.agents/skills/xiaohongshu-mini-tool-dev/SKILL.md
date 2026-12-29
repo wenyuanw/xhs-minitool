@@ -1,6 +1,6 @@
 ---
 name: xiaohongshu-mini-tool-dev
-description: 开发、迁移、调试和审查小红书小工具，指导 Agent 托管、redapp-cli 接入、扫码预览、送审和审核查询。按官方 Guide 核对付费配置、云存储、排行榜、AI 文本生成、分享、发布笔记与其他平台能力，处理离线 H5、Worker、CSP 和版本适配。
+description: 开发、迁移、调试和审查小红书小工具，指导 Agent 托管、redapp-cli 接入、扫码预览、送审和审核查询。按官方 Guide 核对付费配置、云存储、排行榜、好友榜、AI 对话、活动邀请、图像处理和发布笔记，处理离线 H5、Worker、CSP 和版本适配。
 ---
 
 # 小红书小工具开发
@@ -27,6 +27,8 @@ node "<skill-dir>/scripts/guide.mjs" album --json
 | 需求判断、改写 H5、排查白屏 | [容器能力](references/container-capabilities.md)，`migrate` 包含离线改写、H5 跨端适配、资源与禁用项 |
 | 付费功能、云存储、排行榜、AI 文本生成、分享、发布笔记 | [平台接口与接入示例](references/native-apis.md)，`featured` 包含赞赏、关闭挽留与付费配置入口 |
 | 排行榜与云端存档 | `leaderboard` 查结算、个人名次与上传授权，`cloud` 查本地迁移、跨端同步及共用错误码。9.51+ 仍需探测方法与权限 |
+| 好友榜、活动邀请 | `friend-rank` 查作者白名单与玩家授权，`invite` 查普通分享与邀请、新人判定和累计进度。不能用关注状态或强制邀请限制使用 |
+| 选图、图像处理与导出 | `image` 查图像创作 FAQ、9.56+ 算法内测、9.59+ 选图示例、保存与发布。`api.post-note` 查 9.62+ 可选作者署名 |
 | 其他端能力 | 读同一接口参考、`permissions`、`api.call`、`api.client-version` 和对应方法专题，未知方法查 `api.index` |
 | 媒体保存、全屏、游戏与图形 | 按需用 `album`、`fullscreen`、`graphics`，分别覆盖混合媒体、窗口与分享、Worker 与 WebGL 验收 |
 | 交付与迁移验收 | [发布检查](references/release-checklist.md)，`ship` 核对 ZIP、首屏、构建、静态资源与权限，另读相关通知 |

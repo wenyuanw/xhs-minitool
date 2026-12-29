@@ -12,6 +12,10 @@ const minimum = {
   addCloudStorage: 9510, updateCloudStorage: 9510, queryCloudStorage: 9510, removeCloudStorage: 9510,
   submitScore: 9510, getRankList: 9510, getMyRank: 9510,
   share: 9530, rewardAuthor: 9533, setCloseRetentionEnabled: 9533, setKeepScreenOn: 9550,
+  prepareAlgorithm: 9560, runAlgorithm: 9560, releaseAlgorithm: 9560,
+  chooseMedia: 9590, // Album selection in the Guide's image processing example.
+  setImRankData: 9610, getImRankList: 9610,
+  shareWithInvite: 9610, getShareEntryResult: 9610, getMyInviteStats: 9610,
 };
 
 export async function callMiniTool(name, options = {}) {
@@ -20,9 +24,15 @@ export async function callMiniTool(name, options = {}) {
   let required = minimum[name];
   if (name === 'postNote' && (options.pageType || options.mediaInfo?.live_photo_resources)) required = 9430;
   if (name === 'saveMediaToPhotosAlbum' && options.items?.some(item => item.type === 'livePhoto')) required = 9560;
-  if (required !== null) {
-    const version = await getClientVersion();
-    if (version === null || version < required) throw new Error(`当前客户端版本无法使用 ${name}`);
+  const hasMention = name === 'postNote' && 'mentionAuthor' in options;
+  const version = required !== null || hasMention ? await getClientVersion() : null;
+  if (required !== null && (version === null || version < required)) {
+    throw new Error(`当前客户端版本无法使用 ${name}`);
+  }
+  // Attribution is optional. Keep the original publishing flow on older or unknown clients.
+  if (hasMention && (version === null || version < 9620)) {
+    options = { ...options };
+    delete options.mentionAuthor;
   }
   const api = window.xhs?.miniTool;
   if (typeof api?.[name] !== 'function') throw new Error(`当前环境未提供 ${name}`);

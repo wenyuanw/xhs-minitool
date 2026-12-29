@@ -22,13 +22,13 @@
 
 ## 核对依据
 
-2026-12-24 通过官方 Guide 查询。再次开发时运行 `pnpm --silent guide leaderboard cloud notices --json` 读取当期规则。
+2026-12-30 通过官方 Guide 核对。两款游戏使用公开排行榜，与白名单内测的好友榜独立。再次开发时运行 `pnpm --silent guide leaderboard cloud notices --json` 读取当期规则。
 
-- [权限校验升级](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check) `static-e69fa0670e6922b200dee7b247b70aba95dd8ad5a132c5f2705c190268de31c4`
+- [权限校验升级](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check) `static-ea37c335e8f8f79e87de3625c7ff4a1f68f886b142f227e00cba3efc6fbf473b`
 - [miniTool 调用约定](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-convention) `static-af715af9e7f4568d4e4fe76b7919cfb88ef62f172355455299bdc7810c032c4a`
 - [客户端版本判断](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-version) `static-1a12c22109d13127501d70ddac80cc334369c1a1a664ee53bc7a15fab569f613`
 - [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) `static-291b62e454c730769be241efa5e007a2fb0d0bed6aee55fd1fac1d818491376a`
-- [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) `static-ca0017352dc57fe3f4954104550394ccdf732a98cbad991b0b1358f304d62413`
+- [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) `static-7a27c669b71391ff93d07549c0f97bb0461c657f5723fa54f8bd30c5a462a796`
 - [rewardAuthor 赞赏](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-reward) `static-7441afc8a86e2938190135bae323443d994f123f45da2eb4a89d78e37ac699f5`
 - [setCloseRetentionEnabled 赞赏挽留开关](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-close-retention) `static-c4068153957e2ece6c29dda9101911ca0c4f7d4a8a29345342773ae939b2b7b5`
 - [数据存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-storage) `static-a8c40af3f8521529000fd12276d110a51fbf7fde3c75f2c53b73cd522bd66ae2`

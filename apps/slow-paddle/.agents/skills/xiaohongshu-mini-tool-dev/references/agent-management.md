@@ -4,7 +4,7 @@
 
 ## 1. 取得当次口令，核对两个 Skill
 
-按[第三方 AI 工具开发指南](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)核对当前限制。可在开发机运行 `pnpm guide agent` 查看第三方 Agent 指南、权限与高级能力专题。第三方 Agent 提审（`submit`）现已支持设置付费模式与价格、开启赞赏与赠言，以及勾选高级能力「AI 对话能力」和「排行榜」；具体可选项与开通资格以当次 `redapp config --source thirdAgent --agent` 返回及创服规则为准（若官方 `container-runtime` 页面仍保留旧提示，以实时 `config` 与创服为准）。普通 AI 辅助编程不受限制。
+按[第三方 AI 工具开发指南](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/container-runtime)核对当前限制。可在开发机运行 `pnpm guide agent` 查看第三方 Agent 指南、权限与高级能力专题。第三方 Agent 提审（`submit`）可设置付费模式与价格、开启赞赏与赠言，以及勾选「AI 对话」和「排行榜」。按实际用途选择，具体选项以当次 `redapp config --source thirdAgent --agent` 返回及创服规则为准。
 
 - 在[创作服务平台](https://creator.xiaohongshu.com/new/red-app)打开 **Builder Hub → 小工具 → 用 Agent 创作**，勾选 **让 Agent 帮我管理小工具**，点击 **复制开发口令**，把完整口令发给当前 Agent。缺少指定制品时回到这里获取，勿拼接历史口令。
 - `minitool-zip-builder` 负责开发、校验、修复和打包，`redapp-cli` 负责管理，调用 `redapp`。仓库同名打包技能供日常开发，单独核验口令指定的官方版本及路径。保留项目中的维护副本，不将下载包覆盖到仓库源码或放入 ZIP。
@@ -38,7 +38,8 @@
 - 追踪实际调用，区分未用、已用、待确认。向用户说明本次免费、付费价格或沿用原设置，并列出需要的高级能力与权限。以下配置用于 `submit`，不要塞进 `preview` 或 `edit`。
 - 高级能力（「AI 对话能力」与「排行榜」）可单独或同时勾选；数组始终传完整选择，去重并保留其他选择，勿用空数组占位。
   - **排行榜**：核对 `advancedAbilityOptions` 的可见选项及 `authorizations`，把 `apiCloudStore` 同时合并到 `advancedAbilities` 与 `authorizations`，去重并保留相册等其他权限，并向用户说明榜单展示身份需要「用户头像和昵称」权限。仅使用云存储无需据此申请头像昵称。
-  - **AI 对话能力**：代码调用 `window.xhs.AI` 且 `advancedAbilityOptions` 包含 `ai_chat` 时，把 `ai_chat` 合并到 `advancedAbilities`（未勾选则无法使用 AI 对话）。若账号当次 `config` 未返回 `ai_chat`，先核对账号 / appId 加白资格或在创服确认。
+  - [AI 对话](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai)已向所有小工具开放，无需申请。代码调用 `window.xhs.AI` 且 `advancedAbilityOptions` 包含 `ai_chat` 时，把 `ai_chat` 合并到 `advancedAbilities`。若当前 Agent 不支持该配置，改用创服上传并在「高级能力」勾选「AI 对话」。遇到 `AI_NOT_ALLOWED` 时检查已发布版本。
+  - [好友榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank)独立于公开排行榜。单独核对作者白名单与玩家 `friendScore` 授权，不据此推断提审字段或申请普通排行榜权限。
 - **付费**：开通条件与创服一致，`configs.canSetPaid` 为字符串 `"true"` 才考虑付费，核对 `minPrice`、`maxPrice` 与原模式。`paySetting` 使用 `payMode: 0` 表示免费，付费使用 `payMode: 1` 和元数字符串 `price`（正数，最多一位小数）。首次发布时免费、付费模式一旦选定，发布后不能切换，提审前须向用户明确确认；原作品改价可填 `priceChangeReason`。不擅自改价或切换模式。
 - **赞赏**：开通条件与创服一致，`configs.canSetReward` 为字符串 `"true"` 时核对 `rewardAbility.rewardEnabled` 和 `rewardMessage`。赠言最多 15 个 Unicode 码点，有更低的 `configs.rewardMessageMaxLength` 时采用更低值，不含空白或表情。开启时不能显式填空串。更新沿用原值时省略赠言，空串会清空。未获授权不更改付费或赞赏。
 

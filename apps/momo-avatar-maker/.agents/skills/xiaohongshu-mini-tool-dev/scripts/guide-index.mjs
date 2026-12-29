@@ -30,6 +30,13 @@ function indexTopics(topics) {
       docs.get(doc.slug).topics.push(id);
     }
   }
+  // Prefer a dedicated topic over one that only includes this page as a prerequisite.
+  for (const doc of docs.values()) {
+    const primary = doc.topics.find(id => topics[id].documents[0].slug === doc.slug);
+    if (primary && doc.topics[0] !== primary) {
+      doc.topics = [primary, ...doc.topics.filter(id => id !== primary)];
+    }
+  }
   return docs;
 }
 
@@ -70,15 +77,50 @@ function apiTerms(markdown) {
   return terms;
 }
 
-export async function queryGuide(ids, { list = false, fetcher = fetch } = {}) {
-  const search = ids[0] === 'search';
-  const words = search ? ids.slice(1).join(' ').toLowerCase().trim().split(/\s+/) : [];
-  if (search && !words[0]) throw new Error('请提供关键词，例如 pnpm guide search 排行榜');
+async function readCatalog(fetcher) {
   const { topics, catalog_revision, schema_version } = JSON.parse((await read(fetcher, catalogUrl, 'application/json')).text);
   if (schema_version !== 2 || !topics || !Object.keys(topics).length || !catalog_revision) {
     throw new Error('官方专题目录格式已变化，请检查 ' + catalogUrl);
   }
-  const docs = indexTopics(topics);
+  return { topics, catalog_revision, docs: indexTopics(topics) };
+}
+
+// Bound concurrency, preserve the requested order and only return complete batches.
+async function readDocuments(fetcher, documents) {
+  for (let i = 0; i < documents.length; i += 4) {
+    await Promise.all(documents.slice(i, i + 4).map(async doc => {
+      const { text, etag, revision } = await read(fetcher, doc.markdown_url, 'text/markdown');
+      Object.assign(doc, { markdown: text, revision, etag });
+    }));
+  }
+}
+
+// The catalog revision alone does not capture edits to individual pages.
+export async function guideRevisions(fetcher = fetch) {
+  const { docs, catalog_revision } = await readCatalog(fetcher);
+  const revisions = { [catalogUrl]: catalog_revision };
+  function record(url, { revision, etag }) {
+    if (!revision && !etag) throw new Error(url + ' 缺少修订号和 ETag');
+    // Proxies can add a weak prefix when compressing the same representation.
+    revisions[url] = revision || etag.replace(/^W\//, '');
+  }
+  for (const name of ['llms.txt', 'skill.md', 'install.md']) {
+    const url = guide + '/' + name;
+    const page = await read(fetcher, url, name === 'llms.txt' ? 'text/plain' : 'text/markdown');
+    if (name === 'llms.txt') addIndex(docs, page.text);
+    record(url, page);
+  }
+  const documents = [...docs.values()].sort((a, b) => a.slug.localeCompare(b.slug, 'en'));
+  await readDocuments(fetcher, documents);
+  for (const doc of documents) record(doc.canonical_url, doc);
+  return revisions;
+}
+
+export async function queryGuide(ids, { list = false, fetcher = fetch } = {}) {
+  const search = ids[0] === 'search';
+  const words = search ? ids.slice(1).join(' ').toLowerCase().trim().split(/\s+/) : [];
+  if (search && !words[0]) throw new Error('请提供关键词，例如 pnpm guide search 排行榜');
+  const { topics, catalog_revision, docs } = await readCatalog(fetcher);
   const result = { catalog_revision, sources: { catalog: catalogUrl } };
   if (!ids.length) {
     result.tasks = Object.fromEntries(Object.entries(tasks).map(([id, t]) => [id, t.title]));
@@ -105,7 +147,10 @@ export async function queryGuide(ids, { list = false, fetcher = fetch } = {}) {
       const text = fields.join(' ').toLowerCase();
       return words.every(word => text.includes(word));
     };
-    result.suggestions = Object.entries(tasks).filter(([id, task]) => matches([id, task.title, task.note]))
+    // Some terms appear only in examples or older SDKs. Suggest a task without
+    // adding them to the list of methods reported by the live API table.
+    result.suggestions = Object.entries(tasks)
+      .filter(([id, task]) => matches([id, task.title, task.note, ...(task.keywords || [])]))
       .map(([id, task]) => ({ id, title: task.title }));
     for (const doc of docs.values()) {
       const names = methods.get(doc.markdown_url) || [];
@@ -138,14 +183,6 @@ export async function queryGuide(ids, { list = false, fetcher = fetch } = {}) {
     }
   }
   result.documents = [...selected].map(slug => docs.get(slug));
-  if (!list && !search) {
-    // Bound concurrency, preserve the requested order and only return complete batches.
-    for (let i = 0; i < result.documents.length; i += 4) {
-      await Promise.all(result.documents.slice(i, i + 4).map(async doc => {
-        const { text, etag, revision } = await read(fetcher, doc.markdown_url, 'text/markdown');
-        Object.assign(doc, { markdown: text, revision, etag });
-      }));
-    }
-  }
+  if (!list && !search) await readDocuments(fetcher, result.documents);
   return result;
 }

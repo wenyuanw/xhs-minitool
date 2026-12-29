@@ -2,7 +2,7 @@
 
 本文件位于 `.agents/AGENTS.md`，是本仓库的**项目级 Agent 规范**。开发、改版、审查任何小工具（`apps/*`、脚手架模板）时，除遵守同目录下 `skills/` 中的技能与 reference 外，还必须遵守本文。
 
-平台能力以[官方 Guide](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)的当前专题与生效通知为准。根目录运行 `pnpm guide` 查看专题，`pnpm guide search 关键词` 搜功能或接口，`pnpm guide featured` 查创服六项重点能力。发布前用 `pnpm guide ship notices` 核对验收规则和[官方索引](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt)中的当前通知。
+平台能力以[官方 Guide](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)的当前专题与生效通知为准。根目录运行 `pnpm guide` 查看专题，`pnpm guide search 关键词` 搜功能或接口，`pnpm guide featured` 查重点能力和内测条件。发布前用 `pnpm guide ship notices` 核对验收规则和[官方索引](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt)中的当前通知。
 
 相关技能
 

@@ -74,10 +74,15 @@ pnpm site:deploy     # 需已 wrangler login
 
 ### 更新开发工具
 
+在仓库根目录运行 `pnpm guide:check`，对照 [Guide 修订记录](guide-revisions.json) 检查专题目录、索引、任务与安装指引，以及目录和索引中的全部正文。命令列出新增、移除、更新的链接，发现变化时返回非零状态，默认不改文件。正文以实际修订号为准，缺失时比较 ETag。确认变动、同步受影响的实现与说明后，运行 `pnpm guide:check --write` 刷新记录并检查差异。网络失败或缺少版本标识时不写入。此检查独立于离线测试和网站构建。
+
 ```sh
 pnpm guide                             # 实时专题目录
-pnpm guide featured                    # 创服重点能力与赞赏
+pnpm guide featured                    # 重点能力、赞赏与内测条件
 pnpm guide leaderboard                 # 结算、周期、排名和权限
+pnpm guide friend-rank                 # 好友榜内测、平台榜单与授权
+pnpm guide invite                      # api.share 下的普通分享与活动邀请
+pnpm guide image                       # 选图、图像处理、导出与图像创作 FAQ
 pnpm guide cloud                       # 本地迁移、跨端合并与错误码
 pnpm guide search submitScore          # 用当前 API 清单反查方法名
 pnpm guide core --list                 # 只列官方索引中的核心文档
@@ -92,7 +97,7 @@ pnpm test:tools                        # 平台调用、校验器回归与副本
 
 第三方 Agent 托管按[管理指南](../.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)使用创服当次下发的 `redapp-cli`。开发端 `redminitool` 的预检可用性与管理端 `redapp` 分开验证。维护指南时编辑开发技能的 `references/agent-management.md`，运行 `pnpm skills:sync` 分发到打包技能、示例和模板，并核对网站的 `/docs/agent-management/`。
 
-查询脚本从官方 `topics.json` 获取专题映射，从 `llms.txt` 获取核心分组和通知，搜索方法名时读取当前 API 速查表。任务简称统一维护在开发技能的 `scripts/guide-tasks.mjs`。官网构建时从这份配置和四篇 Skill 参考文档生成 `/llms.txt` 与 `/docs/*.md`，无需在线抓取。不要把官方正文快照提交为本地规则。修改查询逻辑后运行 `pnpm skills:sync`、`pnpm test:tools`，另用真实索引核对命令。
+查询脚本从官方 `topics.json` 获取专题映射，从 `llms.txt` 获取核心分组和通知，搜索方法名时读取当前 API 速查表。任务简称和补充关键词统一维护在开发技能的 `scripts/guide-tasks.mjs`。仅在示例中出现的 `chooseMedia` 和旧接口名可用于推荐任务，不补写到官方方法表。官网构建时从这份配置和四篇 Skill 参考文档生成 `/llms.txt` 与 `/docs/*.md`，无需在线抓取。不要把官方正文快照提交为本地规则。修改查询逻辑后运行 `pnpm skills:sync`、`pnpm test:tools`，另用真实索引核对命令。
 
 - 开发技能的 `references/native-apis.md` 和 `container-capabilities.md` 是两份能力说明的维护源。打包技能中的 `jsbridge-api.md` 和 `device-capabilities.md` 由同步命令生成。
 - 校验器及回归测试修改 `packages/minitool-validate/scripts/`。两版 ZIP 审计修改根打包技能的 `scripts/`。同步命令会刷新打包器的 Node 审计脚本、脚手架和已有示例中的两套技能。删除废弃文件时也要检查各副本，脚本不删除额外文件。

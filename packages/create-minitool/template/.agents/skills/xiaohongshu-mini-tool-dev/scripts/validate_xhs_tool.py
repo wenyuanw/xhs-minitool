@@ -381,6 +381,37 @@ class XHSHtmlParser(HTMLParser):
             )
 
 
+def mini_tool_call(*names: str, allow_alias: bool = True) -> re.Pattern[str]:
+    # Vite renames callMiniTool. Only use the first-argument heuristic for INFO hints.
+    wrapper = r"(?<![\w$.])[\w$]+" if allow_alias else r"\bcallMiniTool"
+    method = "(?:" + "|".join(names) + ")"
+    literal = rf"""['"\x60]{method}['"\x60]"""
+    return re.compile(
+        rf"(?:\.\s*{method}|\[\s*{literal}\s*\])\s*(?:\?\.\s*)?\("
+        rf"|{wrapper}\s*\(\s*{literal}\s*(?=[,)])"
+    )
+
+
+JS_PLATFORM_PATTERNS = [
+    ("ERROR", "RETIRED_FOLLOW", "关注弹窗已下线，请使用容器右上角更多菜单内的关注入口。",
+     mini_tool_call("followAuthor", allow_alias=False)),
+    ("WARNING", "FOLLOW_STATUS_REVIEW", "关注状态查询自 2026-12-31 起逐步下线，之后统一返回「已关注」。请移除依赖关注状态的逻辑。",
+     mini_tool_call("getFollowStatus", allow_alias=False)),
+    ("INFO", "FRIEND_RANK_REVIEW", "好友榜仅限白名单作者。9.61 起灰度验证，9.62 起接入真实成绩。打开榜单需登录和 friendScore 授权，失败时保留游戏。",
+     mini_tool_call("setImRankData", "getImRankList")),
+    ("INFO", "INVITE_REVIEW", "邀请双方需 9.61+，发起邀请需登录并全屏。按累计进度核对奖励，不得以邀请限制使用或通关。",
+     mini_tool_call("shareWithInvite", "getShareEntryResult", "getMyInviteStats")),
+    ("INFO", "IMAGE_PROCESSING_REVIEW", "9.56+ 图像处理仍在内测。使用有效本地图片路径，准备成功后确保释放算法资源，失败时保留原图。",
+     mini_tool_call("prepareAlgorithm", "runAlgorithm", "releaseAlgorithm")),
+    ("INFO", "CHOOSE_MEDIA_REVIEW", "图像处理示例中的 chooseMedia 相册选图需 9.59+，取消时保留原有结果。",
+     mini_tool_call("chooseMedia")),
+    ("INFO", "SAVE_MEDIA_REVIEW", "请逐项检查 results 中的 errCode。区分草稿和相册保存结果，导出视频或实况后核对画面、声音与时长。",
+     mini_tool_call("saveMediaToPhotosAlbum")),
+    ("INFO", "MENTION_AUTHOR_REVIEW", "postNote 顶层署名参数 mentionAuthor 仅支持 9.62+，低版本或版本未知时省略该字段，保留原发布流程。",
+     re.compile(r"""(?:\bmentionAuthor|['"]mentionAuthor['"])\s*(?::|=(?!=))""")),
+]
+
+
 CODE_PATTERNS: list[tuple[str, str, str, re.Pattern[str]]] = [
     ("ERROR", "NETWORK_FETCH", "禁止 fetch 网络请求。", re.compile(r"\bfetch\s*\(")),
     ("ERROR", "NETWORK_XHR", "禁止 XMLHttpRequest 网络请求。", re.compile(r"\bXMLHttpRequest\b")),
@@ -400,11 +431,10 @@ CODE_PATTERNS: list[tuple[str, str, str, re.Pattern[str]]] = [
     ("ERROR", "WAKE_LOCK", "屏幕常亮用 9.55+ setKeepScreenOn。", re.compile(r"\bnavigator\s*\.\s*wakeLock\b")),
     ("ERROR", "RETIRED_AI_MODEL", "旧模型已下线，改用 DeepSeek-V4.1-Flash-1017。", re.compile(r"['\x60\"]deepseek-v4-flash['\x60\"]")),
     ("ERROR", "LIVE_PHOTO_FIELD", "postNote 实况字段应为 live_photo_resources。", re.compile(r"\blive_photo_sources\b")),
-    ("ERROR", "RETIRED_FOLLOW", "关注弹窗已下线，请使用容器右上角更多菜单内的关注入口。", re.compile(r"\.\s*followAuthor\s*\(")),
     ("INFO", "RANK_PERMISSION", "9.51+ 排行榜需核对排行榜能力和用户头像昵称授权（apiCloudStore），1005 时隐藏榜单。", re.compile(r"\bsubmitScore\s*\(|['\"]submitScore['\"]")),
     ("INFO", "CLOUD_REVIEW", "9.51+ 云存储需处理 1006，逐项检查写入结果，UNKNOWN 或 2004 先查询核实。", re.compile(r"\b(?:add|update|query|remove)CloudStorage(?:\s*\(|['\"])")),
     ("INFO", "REWARD_REVIEW", "9.53.3+ 需核对赞赏开关与赠言（创服或第三方 Agent 提审配置），不能凭赞赏回调解锁。", re.compile(r"\b(?:rewardAuthor|setCloseRetentionEnabled)(?:\s*\(|['\"])")),
-    ("INFO", "AI_ABILITY", "使用 AI 对话须在上传或第三方 Agent 提审时勾选「AI 对话能力」（ai_chat），未勾选无法使用；并核对 appId 加白、限额与内容拦截。", re.compile(r"\bxhs\s*(?:\?\.|\.)\s*AI\b|(?:\?\.|\.)\s*createModel\s*\(")),
+    ("INFO", "AI_ABILITY", "AI 文本生成已全面开放，无需申请。发布时勾选「AI 对话」（ai_chat），遇 AI_NOT_ALLOWED 核对已发布版本的配置，并处理限额与内容拦截。", re.compile(r"\bxhs\s*(?:\?\.|\.)\s*AI\b|(?:\?\.|\.)\s*createModel\s*\(")),
     ("INFO", "MEDIA_PERMISSION", "请核对上传配置中的相机、麦克风权限，并验证运行时授权。", re.compile(r"\bgetUserMedia\s*\(")),
     ("INFO", "STORAGE_REVIEW", "浏览器存储仅限明确低版本必要兼容或历史迁移，不能作故障回退。", re.compile(r"\b(?:localStorage|sessionStorage|indexedDB)\b")),
     ("ERROR", "CLIPBOARD", "禁止剪贴板 API。", re.compile(r"\bnavigator\s*\.\s*clipboard\b|execCommand\s*\(\s*['\"](?:copy|cut|paste)['\"]")),
@@ -485,9 +515,11 @@ def scan_workers(path: Path, text: str, collector: Collector) -> None:
 
 
 def scan_code(path: Path, text: str, collector: Collector) -> None:
+    patterns = CODE_PATTERNS
     if path.suffix.lower() == ".js":
         scan_workers(path, text, collector)
-    for severity, code, message, pattern in CODE_PATTERNS:
+        patterns = CODE_PATTERNS + JS_PLATFORM_PATTERNS
+    for severity, code, message, pattern in patterns:
         for match in pattern.finditer(text):
             collector.add(severity, code, path, line_for_offset(text, match.start()), message)
 

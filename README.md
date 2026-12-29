@@ -66,7 +66,7 @@ pnpm validate  # 上传前检查（推荐）
 3. 描述需求。构建、校验后允许 Agent 上传本次代码包用于预览，扫描新的预览二维码体验。修改后重新预览。
 4. 核对提审资料、所需权限、高级能力（AI 对话能力、排行榜）、付费模式与价格（首次发布后不可切换）及赞赏赠言，明确告知 Agent「本次预览通过，可以送审」。提交后可在创服查看配置，保留作品 ID 和版本，后续可查询审核与发布状态。
 
-详见[托管操作指南](.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)。运行 `pnpm guide agent` 核对第三方 Agent 指南、权限与高级能力。第三方 Agent 提审现已支持设置付费与赞赏、勾选 AI 对话能力和排行榜，具体可选项与开通资格以当次 `redapp config --source thirdAgent --agent` 返回及创服为准。
+详见[托管操作指南](.agents/skills/xiaohongshu-mini-tool-dev/references/agent-management.md)。运行 `pnpm guide agent` 核对第三方 Agent 指南、权限与高级能力。提审时按账号资格设置付费与赞赏，按实际使用情况勾选 AI 对话和排行榜。具体选项以当次 `redapp config --source thirdAgent --agent` 返回及创服为准。
 
 ## 创建后的项目
 
@@ -116,13 +116,16 @@ my-tool/
 
 各示例的玩法和打包说明写在对应目录的 `README.md`。新项目请参考 `hello-minitool` 的 Storage 写法。格格图、慢桨、薯 Emoji 和绿茵门神在确认容器存储中没有记录时才尝试迁移旧数据。普通浏览器预览只保留本次操作。详见[本机存档检查](docs/storage-preview.md)和[排行榜与云同步验收](docs/platform-preview.md)。
 
-## 创服重点开放的六项能力
+## 平台能力与版本
 
 在仓库或新版模板里运行 `pnpm guide featured`，从[官方新文档站](https://miniapp-sandbox.xiaohongshu.com/minitool/guide)读取专题和通知。用 `pnpm guide leaderboard` 查游戏结算与排名，`pnpm guide cloud` 查跨设备存档与迁移。运行 `pnpm guide` 查看全部专题，`pnpm guide api.save-media worker` 可单独查阅指定能力。查询只在开发机执行，构建和小工具运行均不依赖文档站。
 
 ```bash
 pnpm guide search 排行榜             # 用中文查功能
 pnpm guide search submitScore        # 用 API 方法名反查专题
+pnpm guide image                     # 选图、图像处理、导出和发布
+pnpm guide friend-rank               # 好友榜白名单与授权
+pnpm guide invite                    # 普通分享、活动邀请与进度
 pnpm guide core --list               # 从官方 llms.txt 查看核心文档
 pnpm guide notices                   # 读取当前权限及接口变更通知
 pnpm guide api.leaderboard api.call api.client-version
@@ -138,18 +141,22 @@ pnpm --silent guide ship notices --json > /tmp/minitool-guide.json
 | [付费功能](https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1) | 创服或具备资格时通过第三方 Agent 配置 | 首次发布选定免费或付费后不能互换，赞赏开通条件与创服一致。没有公开的 H5 下单或查单接口，赞赏不能用于解锁 |
 | [云存储](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-cloud-storage) | 同账号跨设备恢复，增删改查 | 9.51+，写入逐项确认，结果未知先查再处理 |
 | [排行榜](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-leaderboard) | 提交分数、查榜单和个人名次 | 9.51+，提交成绩需勾选用户头像昵称授权 |
-| [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) | `window.xhs.AI` 非流式生成文本 | appId 需加白，当前推荐 `DeepSeek-V4.1-Flash-1017`，上传或通过 Agent 提审时须勾选「AI 对话能力」 |
+| [好友榜（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-friend-rank) | `setImRankData` 写分，`getImRankList` 打开平台榜单 | 限白名单作者。9.61 起灰度，9.62 起接入真实成绩。查看需登录和 `friendScore` 授权，不返回好友资料 |
+| [AI 文本生成](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-ai) | `window.xhs.AI` 非流式生成文本 | 所有小工具均可使用，无需申请。仅 App 容器有效。发布时勾选「AI 对话」，Agent 不支持配置时改用创服 |
 | [分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share) | `share` 分享卡片或图片 | 9.53+ 全屏容器，成功回调无法证明已送达 |
-| [发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note) | `postNote` 携带图片、视频或实况 | 实况使用 `live_photo_resources`，与 pageType 一样要求 9.43+，由用户完成发布 |
+| [活动邀请](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-invite) | `shareWithInvite` 发起邀请，`getShareEntryResult` 识别进入方式，`getMyInviteStats` 查进度 | 双方 9.61+，登录后全屏主动发起。每人每工具每天最多完成 5 次，不得强制邀请 |
+| [图像处理（内测）](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-image-processing) | `prepareAlgorithm` → `runAlgorithm` → `releaseAlgorithm` | 9.56+ 本地图片，支持抠图、姿态、人脸和宠物识别等 7 种效果。示例中的 `chooseMedia` 选图另需 9.59+ |
+| [发布笔记](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note) | `postNote` 携带图片、视频或实况 | `live_photo_resources` 与 `pageType` 要求 9.43+。9.62+ 可用顶层 `mentionAuthor` 追加作者署名，由用户完成发布 |
 
-新版模板的 [minitool.js](packages/create-minitool/template/src/lib/minitool.js) 提供客户端版本判断、平台方法调用、AI 文本生成和顶部避让。[接入示例](.agents/skills/xiaohongshu-mini-tool-dev/references/native-apis.md) 还覆盖批量保存媒体、文件系统、评论、定位、振动、陀螺仪、屏幕常亮及赞赏。
+仓库模板的 [minitool.js](packages/create-minitool/template/src/lib/minitool.js) 提供版本判断、平台方法调用、AI 文本生成和顶部避让。`callMiniTool` 在低版本或版本未知时省略可选署名并保留原有发布流程。[接入示例](.agents/skills/xiaohongshu-mini-tool-dev/references/native-apis.md) 还覆盖批量保存媒体、文件系统、评论、定位、振动、陀螺仪、屏幕常亮及赞赏。导出无声、草稿失败或实况变静图可查[图像创作 FAQ](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/image-creation-faq)。
 
 ### 开发与发布边界
 
 - 系统要求 Android 10+、iOS 18.4+。Android 仍按 ES2017 与 Chrome / WebView 61 编译。9.53+ 支持每页一个包内经典 [Dedicated Worker](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/capability-worker)。网页不能使用外部请求、WASM、SharedWorker、Service Worker、动态代码或 iframe。
 - 9.46+ 的 [Storage](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage) 只写 JSON 字符串。浏览器存储仅用于明确低版本必要兼容或历史迁移。版本未知、缺 SDK 或调用失败时保留内存状态并提示。
 - [ZIP](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/h5-zip) 最多 10 MiB，解压最多 30 MiB，最多 2000 个条目。入口 JS 和 CSS 放在根 `assets/` 外。平台管理的延后素材仍需完整上传，离线取回失败要能降级。
-- 按[权限升级通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check)，12 月 22 日起已上线作品也会受到上传权限勾选的限制。发版前核对相机、麦克风、头像昵称等权限，清除已下线的关注弹窗和旧模型。手动上传按平台当次口令使用指定制品。
+- 按[作者关注功能调整公告](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-follow-popup-retirement)，关注弹窗已下线，关注状态查询自 2026-12-31 起逐步下线。兼容调用将统一返回「已关注」，请移除依赖该状态的判断。右上角「更多」仍可关注作者。
+- 按[权限升级通知](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/notice-permission-check)，2026-12-22 起已上线作品同样受权限校验。核对相机、麦克风、头像昵称等权限，补勾后重新提审，发布更新再验证。手动上传按平台当次口令使用指定制品。
 
 ## 文档
 
@@ -169,6 +176,7 @@ pnpm --filter shu-emoji dev       # 开发某一个示例
 pnpm create-minitool              # 在 apps/<name> 新建工具
 pnpm build                        # 构建全部小工具（不含官网）
 pnpm validate
+pnpm guide:check                  # 联网比较官方文档修订，列出变更链接
 pnpm site:dev                     # 文档站，http://localhost:4321
 ```
 

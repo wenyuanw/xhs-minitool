@@ -93,6 +93,51 @@ def main() -> int:
         if codes(classic) != {"WORKER_REVIEW"} or run_cli(classic, "--strict").returncode:
             failures.append(f"classic worker and platform APIs: {codes(classic)}")
 
+        reviews = base / "platform-reviews"
+        write_project(reviews, '<script src="./app.js"></script>', {
+            "app.js": "api?.getImRankList?.({dataType: 0, rankType: 'week'});\n"
+                      "callMiniTool('getShareEntryResult');\n"
+                      "api['chooseMedia'](config);\n"
+                      "r('runAlgorithm', options);\n"
+                      "api.saveMediaToPhotosAlbum({items});\n"
+                      "api.postNote({mentionAuthor: 'template2', mediaInfo});\n"
+                      "window.xhs.AI.createModel('DeepSeek-V4.1-Flash-1017');",
+        })
+        findings = MODULE.validate(reviews).findings
+        expected_reviews = {
+            "FRIEND_RANK_REVIEW", "INVITE_REVIEW", "CHOOSE_MEDIA_REVIEW", "IMAGE_PROCESSING_REVIEW",
+            "SAVE_MEDIA_REVIEW", "MENTION_AUTHOR_REVIEW", "AI_ABILITY",
+        }
+        if {item.code for item in findings} != expected_reviews or run_cli(reviews, "--strict").returncode:
+            failures.append(f"platform reviews should be informational: {findings}")
+        if any("加白" in item.message or "AI_NOT_ALLOWED" not in item.message
+               for item in findings if item.code == "AI_ABILITY"):
+            failures.append("AI eligibility guidance outdated")
+
+        follow = base / "follow-status"
+        write_project(follow, '<script src="./app.js"></script>', {
+            "app.js": "window.xhs?.miniTool?.getFollowStatus();\n"
+                      "callMiniTool('getFollowStatus');",
+        })
+        findings = MODULE.validate(follow).findings
+        if [(item.code, item.severity, item.line) for item in findings] != [
+            ("FOLLOW_STATUS_REVIEW", "WARNING", 1), ("FOLLOW_STATUS_REVIEW", "WARNING", 2),
+        ] or run_cli(follow).returncode or run_cli(follow, "--strict").returncode != 2:
+            failures.append(f"follow status retirement should warn: {findings}")
+
+        probes = base / "platform-probes"
+        write_project(probes, '<script src="./app.js"></script>', {
+            "app.js": "const minimum = {shareWithInvite: 9610, runAlgorithm: 9560};\n"
+                      "const methods = ['setImRankData', 'chooseMedia', 'saveMediaToPhotosAlbum'];\n"
+                      "const supported = typeof api.getFollowStatus === 'function';\n"
+                      "if ('mentionAuthor' in options) delete options.mentionAuthor;\n"
+                      "console.log('prepareAlgorithm'); log('getFollowStatus');\n"
+                      "api.getFollowStatusLabel();",
+            "labels.json": '{"mentionAuthor":"署名","hint":"miniTool.getFollowStatus()"}',
+        })
+        if codes(probes):
+            failures.append(f"API names, probes and labels should not trigger call checks: {codes(probes)}")
+
         vite_worker = (
             'new Worker(new URL(""+new URL("assets/job.js",document.currentScript&&'
             'document.currentScript.src||document.baseURI).href,i&&i.src||'
