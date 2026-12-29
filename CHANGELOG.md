@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-30
+
+### Minor Changes
+
+- 模板新增图像处理、选图、好友榜和活动邀请等 9 个方法，发布笔记可选作者署名，低版本自动省略署名。
+- 新增 `pnpm guide image`、`pnpm guide friend-rank` 和 `pnpm guide invite`，可分别查询官方接入说明与使用条件。
+- 校验器新增关注状态查询下线警告，更新 AI 对话发布配置、内测权限和媒体保存提示。
+
 ## 0.3.0 - 2026-12-24
 
 ### Minor Changes
