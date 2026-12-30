@@ -33,6 +33,36 @@ function readPkg(dir) {
   }
 }
 
+const ICON_CANDIDATES = [
+  'icons/logo.svg',
+  'icons/icon-192.png',
+  'icons/icon-192.svg',
+  'assets/logo.svg',
+  'public/icons/icon-192.png',
+  'public/icons/icon-192.svg',
+];
+
+function extractIcon(outDir, html, name) {
+  const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+  for (const tag of linkTags) {
+    if (!/\brel\s*=\s*["'](?:icon|shortcut icon|apple-touch-icon)["']/i.test(tag)) continue;
+    const hrefMatch = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const rawHref = hrefMatch[1].trim();
+    if (/^(?:https?:|data:|\/\/)/i.test(rawHref)) continue;
+    const rel = rawHref.replace(/^[./]+/, '').replace(/^\/+/, '');
+    if (rel && existsSync(join(outDir, rel))) {
+      return `/preview/${name}/${rel}`;
+    }
+  }
+  for (const rel of ICON_CANDIDATES) {
+    if (existsSync(join(outDir, rel))) {
+      return `/preview/${name}/${rel}`;
+    }
+  }
+  return undefined;
+}
+
 function main() {
   if (existsSync(PUBLIC_PREVIEW)) {
     rmSync(PUBLIC_PREVIEW, { recursive: true, force: true });
@@ -58,23 +88,37 @@ function main() {
     cpSync(out, dest, { recursive: true });
 
     let title = pkg.name || name;
+    let html = '';
     try {
-      const html = readFileSync(join(out, 'index.html'), 'utf8');
+      html = readFileSync(join(out, 'index.html'), 'utf8');
       const m = html.match(/<title>([^<]*)<\/title>/i);
       if (m?.[1]?.trim()) title = m[1].trim();
     } catch {
       /* ignore */
     }
 
-    demos.push({
+    const icon = extractIcon(out, html, name);
+    if (icon && icon.endsWith('.svg')) {
+      const copiedSvgPath = join(PUBLIC_PREVIEW, icon.replace(/^\/preview\//, ''));
+      if (existsSync(copiedSvgPath)) {
+        const svgContent = readFileSync(copiedSvgPath, 'utf8');
+        if (/<svg\b(?![^>]*\bxmlns=)/i.test(svgContent)) {
+          const patched = svgContent.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+          writeFileSync(copiedSvgPath, patched);
+        }
+      }
+    }
+    const entry = {
       id: name,
       title,
       name: pkg.name || name,
       description: pkg.description || `${name} demo`,
       path: `/preview/${name}/index.html`,
-    });
+    };
+    if (icon) entry.icon = icon;
+    demos.push(entry);
 
-    console.log(`synced preview: ${name}`);
+    console.log(`synced preview: ${name}${icon ? ` (icon: ${icon})` : ' (no icon)'}`);
   }
 
   demos.sort((a, b) => a.id.localeCompare(b.id));

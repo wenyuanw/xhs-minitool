@@ -1,4 +1,6 @@
 ---
+import Icon from './Icon.astro';
+
 interface Props {
   title?: string;
   description?: string;
@@ -8,13 +10,20 @@ interface Props {
 
 const {
   title = 'Agent 一键创建',
-  description = '选一个示例，或把【】替换为自己的需求，再发给 Codex、Cursor 或 Claude Code。',
+  description = '描述想法或选一个示例，复制提示词直接发给 AI 助手。',
   feature = '【在这里描述你想要的功能，例如：番茄钟计时器】',
   examples = [],
 } = Astro.props;
 
-function createPrompt(goal: string, task = 'featured') {
-  return `我想做一个小红书小工具，功能是${goal}。
+const isPresetMode = examples.length > 0;
+const ideas = ['番茄钟计时器', '拍立得拼图', '每日抽签', '饮水打卡'];
+
+function promptPrefix(goal: string) {
+  return `我想做一个小红书小工具，功能是${goal}`;
+}
+
+function promptSuffix(task = 'featured') {
+  return `。
 
 1. 用 npx create-xhs-minitool@latest 创建项目，进入项目目录并运行 pnpm install。
 2. 阅读 .agents/skills/，用 pnpm guide ${task} notices 核对小红书最新专题和权限通知。官方索引为 https://miniapp-sandbox.xiaohongshu.com/minitool/guide/llms.txt
@@ -22,62 +31,259 @@ function createPrompt(goal: string, task = 'featured') {
 4. 执行 pnpm build 和 pnpm validate，提供 ZIP 路径、检查结果和真机验收步骤。本次只做本地开发和打包，不登录或上传。`;
 }
 
-const options = examples.length ? examples : [
-  { label: '自定义', text: createPrompt(feature) },
-  { label: '排行榜', text: createPrompt('一个 30 秒接球游戏。按本局分数结算一次，提供日、周、月、总榜和个人名次。说明头像昵称授权要求，未授权时保留单机游戏', 'leaderboard') },
-  { label: '云存储', text: createPrompt('一个灵感收藏夹。先保存在本机，点击同步后合并当前账号的收藏与取消记录。写入结果不确定时查询核对，不重复新增', 'cloud') },
-];
+function createPrompt(goal: string, task = 'featured') {
+  return `${promptPrefix(goal)}${promptSuffix(task)}`;
+}
+
+const options = isPresetMode
+  ? examples.map((item) => ({ label: item.label, text: item.text, mode: 'preset' as const }))
+  : [
+      { label: '自定义', text: createPrompt(feature, 'featured'), mode: 'custom' as const },
+      {
+        label: '排行榜',
+        text: createPrompt(
+          '一个 30 秒接球游戏。按本局分数结算一次，提供日、周、月、总榜和个人名次。说明头像昵称授权要求，未授权时保留单机游戏',
+          'leaderboard',
+        ),
+        mode: 'preset' as const,
+      },
+      {
+        label: '云存储',
+        text: createPrompt(
+          '一个灵感收藏夹。先保存在本机，点击同步后合并当前账号的收藏与取消记录。写入结果不确定时查询核对，不重复新增',
+          'cloud',
+        ),
+        mode: 'preset' as const,
+      },
+    ];
+
+const customPrefix = promptPrefix('');
+const customSuffix = promptSuffix('featured');
 ---
 
-<div class="agent-prompt" data-agent-prompt>
+<div
+  class="agent-prompt"
+  data-agent-prompt
+  data-custom-placeholder={feature}
+  data-custom-prefix={customPrefix}
+  data-custom-suffix={customSuffix}
+>
   <div class="agent-prompt__head">
-    <h2 class="agent-prompt__title">{title}</h2>
+    <div class="agent-prompt__title" role="heading" aria-level="2">{title}</div>
     <p class="agent-prompt__desc">{description}</p>
   </div>
-  <div class:list={['agent-options', { 'agent-presets': !examples.length }]} role="group" aria-label="选择对话示例">
-    {options.map((example, index) => (
-      <button type="button" data-example={example.text} aria-pressed={index === 0}>{example.label}</button>
-    ))}
+
+  <div class:list={['agent-options', { 'agent-presets': !isPresetMode }]} role="group" aria-label="选择对话示例">
+    {
+      options.map((example, index) => (
+        <button
+          type="button"
+          data-example={example.text}
+          data-mode={example.mode}
+          aria-pressed={index === 0 ? 'true' : 'false'}
+        >
+          {example.label}
+        </button>
+      ))
+    }
   </div>
-  <pre class="agent-prompt__text" data-prompt-text tabindex="0">{options[0].text}</pre>
+
+  {
+    !isPresetMode && (
+      <div class="agent-composer" data-composer>
+        <div class="agent-composer__field">
+          <input
+            type="text"
+            class="agent-composer__input"
+            data-idea-input
+            placeholder="输入想法，例如：番茄钟计时器"
+            aria-label="描述你想要的小工具功能"
+            maxlength="80"
+          />
+          <button
+            type="button"
+            class="agent-composer__clear"
+            data-idea-clear
+            aria-label="清空输入"
+            hidden
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+        <div class="agent-chips" aria-label="灵感话题">
+          {ideas.map((idea) => (
+            <button type="button" class="agent-chip" data-idea-chip={idea}>
+              #{idea}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  <div class="agent-prompt__preview-wrap" data-preview-wrap>
+    <pre class="agent-prompt__text" data-prompt-text tabindex="0">{
+      !isPresetMode ? (
+        <>
+          {customPrefix}<span class="agent-prompt__hl">{feature}</span>{customSuffix}
+        </>
+      ) : (
+        options[0].text
+      )
+    }</pre>
+    <div class="agent-prompt__fade" data-preview-fade aria-hidden="true"></div>
+    <button
+      type="button"
+      class="agent-prompt__expand"
+      data-preview-expand
+      aria-expanded="false"
+      hidden
+    >
+      <span data-expand-label>展开全文</span>
+      <Icon name="chevron-down" />
+    </button>
+  </div>
+
   <button class="agent-prompt__btn" type="button" data-copy-prompt>
-    <svg class="agent-prompt__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
-      />
-    </svg>
+    <span class="agent-prompt__icon-wrap" data-copy-icon="copy">
+      <Icon name="copy" class="agent-prompt__icon" />
+    </span>
+    <span class="agent-prompt__icon-wrap" data-copy-icon="check" hidden>
+      <Icon name="check" class="agent-prompt__icon" />
+    </span>
     <span data-copy-label aria-live="polite">复制提示词</span>
   </button>
-  {examples.length === 0 && (
-    <a class="agent-guide" href="/docs/agent-management/">让 Agent 管理小工具、预览和送审 <span aria-hidden="true">→</span></a>
-  )}
+
+  {
+    !isPresetMode && (
+      <div class="agent-meta-row">
+        <span class="agent-compat">Codex · Cursor · Claude Code</span>
+        <a class="agent-guide" href="/docs/agent-management/">
+          托管与预览 <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    )
+  }
 </div>
 
 <script>
-  document.querySelectorAll('[data-agent-prompt]').forEach((root) => {
+  declare global {
+    interface Window {
+      __xhsToast?: (message: string) => void;
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-agent-prompt]').forEach((root) => {
     const btn = root.querySelector('[data-copy-prompt]');
     const textEl = root.querySelector('[data-prompt-text]');
     const label = root.querySelector('[data-copy-label]');
+    const copyIcon = root.querySelector<HTMLElement>('[data-copy-icon="copy"]');
+    const checkIcon = root.querySelector<HTMLElement>('[data-copy-icon="check"]');
+    const composer = root.querySelector<HTMLElement>('[data-composer]');
+    const ideaInput = root.querySelector<HTMLInputElement>('[data-idea-input]');
+    const ideaClear = root.querySelector<HTMLButtonElement>('[data-idea-clear]');
+    const ideaChips = root.querySelectorAll<HTMLButtonElement>('[data-idea-chip]');
+    const previewWrap = root.querySelector<HTMLElement>('[data-preview-wrap]');
+    const previewFade = root.querySelector<HTMLElement>('[data-preview-fade]');
+    const expandBtn = root.querySelector<HTMLButtonElement>('[data-preview-expand]');
+    const expandLabel = root.querySelector<HTMLElement>('[data-expand-label]');
+
     if (!(btn instanceof HTMLButtonElement) || !(textEl instanceof HTMLElement) || !(label instanceof HTMLElement)) {
       return;
     }
 
+    const customPlaceholder = root.dataset.customPlaceholder ?? '';
+    const customPrefix = root.dataset.customPrefix ?? '';
+    const customSuffix = root.dataset.customSuffix ?? '';
     const options = root.querySelectorAll<HTMLButtonElement>('[data-example]');
-    let timer: number;
+
+    let timer: number | undefined;
     const resetLabel = () => {
       window.clearTimeout(timer);
       label.textContent = '复制提示词';
       btn.classList.remove('is-copied');
+      if (copyIcon) copyIcon.hidden = false;
+      if (checkIcon) checkIcon.hidden = true;
     };
+
+    const syncExpandState = () => {
+      if (!previewWrap || !expandBtn || !previewFade) return;
+      const isExpanded = previewWrap.classList.contains('is-expanded');
+      if (isExpanded) {
+        expandBtn.hidden = false;
+        previewFade.hidden = true;
+        return;
+      }
+      const overflows = textEl.scrollHeight > textEl.clientHeight + 6;
+      expandBtn.hidden = !overflows;
+      previewFade.hidden = !overflows;
+    };
+
+    expandBtn?.addEventListener('click', () => {
+      if (!previewWrap) return;
+      const next = !previewWrap.classList.contains('is-expanded');
+      previewWrap.classList.toggle('is-expanded', next);
+      expandBtn.setAttribute('aria-expanded', String(next));
+      if (expandLabel) expandLabel.textContent = next ? '收起' : '展开全文';
+      syncExpandState();
+    });
+
+    const renderCustomPrompt = (rawGoal: string) => {
+      const trimmed = rawGoal.trim();
+      const goal = trimmed || customPlaceholder;
+      textEl.replaceChildren();
+      textEl.append(document.createTextNode(customPrefix));
+      const hl = document.createElement('span');
+      hl.className = 'agent-prompt__hl';
+      hl.textContent = goal;
+      textEl.append(hl);
+      textEl.append(document.createTextNode(customSuffix));
+      if (ideaClear) ideaClear.hidden = rawGoal.length === 0;
+      ideaChips.forEach((chip) => {
+        chip.classList.toggle('is-active', chip.dataset.ideaChip === trimmed);
+      });
+      syncExpandState();
+    };
+
     options.forEach((option) => {
       option.addEventListener('click', () => {
         options.forEach((item) => item.setAttribute('aria-pressed', String(item === option)));
-        textEl.textContent = option.dataset.example ?? '';
+        const isCustom = option.dataset.mode === 'custom';
+        if (composer) composer.hidden = !isCustom;
+        if (isCustom) {
+          renderCustomPrompt(ideaInput?.value ?? '');
+        } else {
+          textEl.textContent = option.dataset.example ?? '';
+          syncExpandState();
+        }
         textEl.scrollTop = 0;
         resetLabel();
       });
     });
+
+    ideaInput?.addEventListener('input', () => {
+      renderCustomPrompt(ideaInput.value);
+      resetLabel();
+    });
+
+    ideaClear?.addEventListener('click', () => {
+      if (!ideaInput) return;
+      ideaInput.value = '';
+      renderCustomPrompt('');
+      ideaInput.focus();
+      resetLabel();
+    });
+
+    ideaChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const value = chip.dataset.ideaChip ?? '';
+        if (ideaInput) ideaInput.value = value;
+        renderCustomPrompt(value);
+        textEl.scrollTop = 0;
+        resetLabel();
+      });
+    });
+
     btn.addEventListener('click', async () => {
       resetLabel();
       const text = textEl.textContent ?? '';
@@ -86,6 +292,9 @@ const options = examples.length ? examples : [
         if (textEl.textContent !== text) return;
         label.textContent = '已复制';
         btn.classList.add('is-copied');
+        if (copyIcon) copyIcon.hidden = true;
+        if (checkIcon) checkIcon.hidden = false;
+        window.__xhsToast?.('提示词已复制，快去发给 AI 吧');
       } catch {
         if (textEl.textContent !== text) return;
         const range = document.createRange();
@@ -94,42 +303,222 @@ const options = examples.length ? examples : [
         selection?.removeAllRanges();
         selection?.addRange(range);
         label.textContent = '请手动复制';
+        window.__xhsToast?.('已选中提示词，请手动复制');
       }
-      timer = window.setTimeout(resetLabel, 1600);
+      timer = window.setTimeout(resetLabel, 1800);
     });
+
+    syncExpandState();
+    window.addEventListener('resize', syncExpandState, { passive: true });
   });
 </script>
 
 <style>
-  .agent-prompt .agent-prompt__title { margin: 0; }
-  .agent-guide {
-    color: var(--accent-deep);
-    font-size: .92rem;
-    font-weight: 600;
-    text-align: center;
-  }
-  .agent-guide:hover { text-decoration: underline; }
   .agent-options {
     display: flex;
     flex-wrap: wrap;
-    gap: .5rem;
+    gap: 0.42rem;
   }
+
+  .agent-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    border: 1px solid rgb(31 31 36 / 4%);
+  }
+
   .agent-options button {
-    flex: 1 0 5.6rem;
     border: 1px solid var(--line);
-    border-radius: .6rem;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font: 600 0.85rem/1.2 var(--font-body);
+    padding: 0.5rem 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      transform 0.14s ease;
+  }
+
+  .agent-options button:hover {
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+
+  .agent-options button[aria-pressed='true'] {
+    background: var(--xhs-rose);
+    border-color: var(--xhs-rose-border);
+    color: var(--xhs-red-deep);
+  }
+
+  .agent-presets button {
+    border: 0;
+    background: transparent;
+    padding: 0.46rem 0.5rem;
+  }
+
+  .agent-presets button:hover {
+    background: rgb(255 255 255 / 60%);
+  }
+
+  .agent-presets button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--xhs-red);
+    box-shadow: 0 2px 6px rgb(31 31 36 / 7%);
+  }
+
+  .agent-composer {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .agent-composer[hidden] {
+    display: none;
+  }
+
+  .agent-composer__field {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .agent-composer__input {
+    width: 100%;
+    height: 40px;
+    padding: 0 2.3rem 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
     background: var(--surface);
     color: var(--ink);
-    font: 500 .92rem/1.4 var(--font-body);
-    padding: .65rem .35rem;
+    font-size: 0.88rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .agent-composer__input::placeholder {
+    color: var(--muted);
+  }
+
+  .agent-composer__input:focus {
+    outline: none;
+    border-color: var(--xhs-red);
+    box-shadow: 0 0 0 3px rgb(255 36 66 / 12%);
+  }
+
+  .agent-composer__clear {
+    position: absolute;
+    right: 0.42rem;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
     cursor: pointer;
   }
-  .agent-presets button { flex-basis: 0; white-space: nowrap; }
-  .agent-options button:hover { border-color: var(--accent); }
-  .agent-options button[aria-pressed="true"] {
-    background: #fff0f3;
-    border-color: #ff9baa;
-    color: #b5112a;
+
+  .agent-composer__clear[hidden] {
+    display: none;
+  }
+
+  .agent-composer__clear :global(.icon) {
+    width: 13px;
+    height: 13px;
+  }
+
+  .agent-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .agent-chip {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+    font-weight: 500;
+    padding: 0.24rem 0.62rem;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .agent-chip:hover {
+    background: var(--xhs-rose-soft);
+    color: var(--xhs-red-deep);
+  }
+
+  .agent-chip.is-active {
+    background: var(--xhs-rose);
+    border-color: var(--xhs-rose-border);
+    color: var(--xhs-red-deep);
     font-weight: 600;
+  }
+
+  .agent-prompt__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .agent-prompt__icon-wrap[hidden] {
+    display: none;
+  }
+
+  .agent-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .agent-compat {
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .agent-guide {
+    color: var(--xhs-red-deep);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+  }
+
+  .agent-guide:hover {
+    color: var(--xhs-red);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 520px) {
+    .agent-options:not(.agent-presets) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.38rem;
+    }
+
+    .agent-options:not(.agent-presets) button {
+      padding: 0.46rem 0.3rem;
+      font-size: 0.8rem;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .agent-options:not(.agent-presets) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

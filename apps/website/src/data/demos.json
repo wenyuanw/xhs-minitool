@@ -4,48 +4,55 @@
     "title": "绿茵门神",
     "name": "football-catch",
     "description": "接住足球、躲开红牌，结算后在小红书查看单局得分榜。",
-    "path": "/preview/football-catch/index.html"
+    "path": "/preview/football-catch/index.html",
+    "icon": "/preview/football-catch/icons/icon-192.svg"
   },
   {
     "id": "gegetu",
     "title": "格格图",
     "name": "gegetu",
     "description": "多图拼成一张，教程文字直接发笔记",
-    "path": "/preview/gegetu/index.html"
+    "path": "/preview/gegetu/index.html",
+    "icon": "/preview/gegetu/assets/logo.svg"
   },
   {
     "id": "hello-minitool",
     "title": "你好小工具",
     "name": "hello-minitool",
     "description": "Monorepo 内置可运行示例：展示 Vite + 原生 JS 模板与打包流水线。",
-    "path": "/preview/hello-minitool/index.html"
+    "path": "/preview/hello-minitool/index.html",
+    "icon": "/preview/hello-minitool/icons/icon-192.svg"
   },
   {
     "id": "momo-avatar-maker",
     "title": "炫彩 momo",
     "name": "momo-avatar-maker",
     "description": "离线可用的 momo 风格头像生成器，可模板 DIY，也可上传图片装饰",
-    "path": "/preview/momo-avatar-maker/index.html"
+    "path": "/preview/momo-avatar-maker/index.html",
+    "icon": "/preview/momo-avatar-maker/icons/icon-192.png"
   },
   {
     "id": "shu-emoji",
     "title": "薯 Emoji",
     "name": "shu-emoji",
     "description": "查表情含义和用法，在小红书跨设备同步收藏。",
-    "path": "/preview/shu-emoji/index.html"
+    "path": "/preview/shu-emoji/index.html",
+    "icon": "/preview/shu-emoji/icons/icon-192.svg"
   },
   {
     "id": "slow-paddle",
     "title": "慢桨 · 把日子，划慢一点",
     "name": "slow-paddle",
     "description": "在像素水域收集纪念，参加挑战漂流，看看谁划得最远。",
-    "path": "/preview/slow-paddle/index.html"
+    "path": "/preview/slow-paddle/index.html",
+    "icon": "/preview/slow-paddle/icons/icon-192.png"
   },
   {
     "id": "sony-shutter",
     "title": "快门查询",
     "name": "sony-shutter",
     "description": "上传索尼相机原图，本地解析快门次数、机身型号与拍摄参数。",
-    "path": "/preview/sony-shutter/index.html"
+    "path": "/preview/sony-shutter/index.html",
+    "icon": "/preview/sony-shutter/icons/icon-192.svg"
   }
 ]

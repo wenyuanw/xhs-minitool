@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
 import demos from '../../data/demos.json';
-import { sonyShutterId } from '../../data/seo.mjs';
+import { getDemoMeta } from '../../data/demoMeta';
+import { sonyShutterId, sonyShutterPreview } from '../../data/seo.mjs';
 
 export function getStaticPaths() {
   return demos
@@ -13,42 +15,257 @@ export function getStaticPaths() {
 }
 
 const { demo } = Astro.props;
+const meta = getDemoMeta(demo.id);
+const monogram = demo.title.trim().slice(0, 1) || demo.name.slice(0, 1).toUpperCase();
+const siblings = demos.filter((item) => item.id !== demo.id);
+const previewUrl = new URL(demo.path, Astro.site).href;
 ---
 
 <BaseLayout title={demo.title} description={demo.description}>
   <main class="section">
-    <h1>{demo.title}</h1>
-    <p class="lead">{demo.description}</p>
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="/">首页</a>
+      <span aria-hidden="true">/</span>
+      <a href="/demos/">示例广场</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{demo.title}</span>
+    </nav>
+
     <div class="demo-stage">
-      <div>
-        <p>
-          包名 <code>{demo.name}</code>。此处为网页预览。排行榜、云存储等平台能力请在支持相应接口的小红书客户端中体验。
-        </p>
-        <p>
-          <a class="btn btn-primary" href={demo.path} target="_blank" rel="noopener">在新标签打开</a>
-        </p>
+      <div class="demo-header-block">
+        <div class="demo-hero-row">
+          <div class="demo-hero-icon" aria-hidden="true">
+            {
+              demo.icon ? (
+                <>
+                  <img src={demo.icon} alt="" width="44" height="44" data-demo-hero-icon />
+                  <span class="demo-card__monogram" hidden>{monogram}</span>
+                </>
+              ) : (
+                <span class="demo-card__monogram">{monogram}</span>
+              )
+            }
+          </div>
+          <div class="demo-hero-heading">
+            <h1 class="demo-hero-title">{demo.title}</h1>
+            <div class="demo-tags-row" style="margin-top: 0.45rem;">
+              <span class="xhs-tag xhs-tag--rose">{meta.categoryLabel}</span>
+              <span class="xhs-tag">{meta.badge}</span>
+              {meta.tags.map((tag) => <span class="xhs-tag">#{tag}</span>)}
+            </div>
+          </div>
+        </div>
+
+        <p class="lead">{demo.description}</p>
       </div>
-      <div class="phone" aria-hidden="false">
-        <div class="phone-btn phone-btn-silent"></div>
-        <div class="phone-btn phone-btn-vol-up"></div>
-        <div class="phone-btn phone-btn-vol-down"></div>
-        <div class="phone-btn phone-btn-power"></div>
-        <div class="phone-bezel">
-          <div class="phone-island"></div>
-          <div class="phone-status">
-            <span class="phone-time">9:41</span>
-            <span class="phone-status-icons" aria-hidden="true">
-              <span class="phone-signal"></span>
-              <span class="phone-wifi"></span>
-              <span class="phone-battery"></span>
-            </span>
+
+      <div class="sim-column">
+        <div class="sim-toolbar" role="toolbar" aria-label="模拟器控制">
+          <div class="sim-seg" role="group" aria-label="屏幕宽度">
+            <button type="button" data-sim-size="standard" aria-pressed="true">标准 390px</button>
+            <button type="button" data-sim-size="compact" aria-pressed="false">小屏 320px</button>
           </div>
-          <div class="phone-screen">
-            <iframe title={`${demo.title} preview`} src={demo.path} loading="lazy"></iframe>
+          <button
+            type="button"
+            class="sim-toggle"
+            id="sim-chrome-toggle"
+            aria-pressed="false"
+            title="叠加小红书容器右上角胶囊，检查安全区避让"
+          >
+            <Icon name="smartphone" />
+            <span>容器胶囊</span>
+          </button>
+          <button
+            type="button"
+            class="sim-icon-btn"
+            data-sim-refresh
+            aria-label="刷新预览画面"
+            title="刷新预览画面"
+          >
+            <Icon name="refresh" />
+          </button>
+          <a
+            class="sim-icon-btn sim-fullscreen-btn"
+            href={demo.path}
+            target="_blank"
+            rel="noopener"
+            aria-label="在新标签全屏打开"
+            title="在新标签全屏打开"
+          >
+            <Icon name="external" />
+          </a>
+        </div>
+
+        <div class="phone" id="sim-phone" aria-hidden="false">
+          <div class="phone-btn phone-btn-silent"></div>
+          <div class="phone-btn phone-btn-vol-up"></div>
+          <div class="phone-btn phone-btn-vol-down"></div>
+          <div class="phone-btn phone-btn-power"></div>
+          <div class="phone-bezel">
+            <div class="phone-island"></div>
+            <div class="phone-status">
+              <span class="phone-time">9:41</span>
+              <span class="phone-status-icons" aria-hidden="true">
+                <span class="phone-signal"></span>
+                <span class="phone-wifi"></span>
+                <span class="phone-battery"></span>
+              </span>
+            </div>
+            <div class="phone-screen" id="sim-screen" data-show-chrome="false">
+              <div class="phone-loading" id="sim-loading">正在加载预览…</div>
+              <div class="phone-xhs-chrome" aria-hidden="true">
+                <span class="xhs-chrome-capsule">
+                  <span class="xhs-chrome-dots">
+                    <span></span><span></span><span></span>
+                  </span>
+                  <span class="xhs-chrome-sep"></span>
+                  <span class="xhs-chrome-target"></span>
+                </span>
+              </div>
+              <iframe id="sim-iframe" title={`${demo.title} preview`} src={demo.path}></iframe>
+            </div>
+            <div class="phone-home"></div>
           </div>
-          <div class="phone-home"></div>
+        </div>
+      </div>
+
+      <div class="demo-details-block">
+        <div class="demo-panel">
+          <h2>这个示例展示了什么</h2>
+          <ul class="demo-highlights">
+            {meta.highlights.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+
+        <div class="doc-callout" style="margin: 0;">
+          <strong>浏览器预览说明：</strong>包名 <code>{demo.name}</code>。当前为网页模拟预览，排行榜、云存储、发笔记等平台能力请在支持相应接口的小红书客户端中体验。
+        </div>
+
+        <div class="demo-actions">
+          <a class="btn btn-primary" href={demo.path} target="_blank" rel="noopener">
+            <Icon name="external" />
+            <span>在新标签全屏打开</span>
+          </a>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            data-copy-text={previewUrl}
+            data-toast="预览链接已复制"
+          >
+            <Icon name="copy" />
+            <span data-copy-btn-label>复制预览链接</span>
+          </button>
+          <button type="button" class="btn btn-soft" data-sim-refresh>
+            <Icon name="refresh" />
+            <span>刷新预览</span>
+          </button>
+        </div>
+
+        <div class="demo-panel">
+          <div class="demo-dev-row">
+            <h2>本地运行此示例</h2>
+            <span class="demo-dev-meta">克隆仓库后在根目录执行</span>
+          </div>
+          <button
+            type="button"
+            class="cmd-chip"
+            data-copy-text={meta.devCommand}
+            data-toast="本地运行命令已复制"
+            aria-label={`复制命令：${meta.devCommand}`}
+          >
+            <span class="cmd-chip__text">{meta.devCommand}</span>
+            <Icon name="copy" />
+          </button>
+        </div>
+
+        <div class="demo-siblings">
+          <div class="demo-dev-row">
+            <h2>更多示例</h2>
+            <a class="btn-link" href="/demos/">
+              <span>全部示例</span>
+              <Icon name="arrow-right" />
+            </a>
+          </div>
+          <div class="sibling-list">
+            {
+              siblings.map((item) => (
+                <a
+                  class="sibling-pill"
+                  href={item.id === sonyShutterId ? sonyShutterPreview : `/demos/${item.id}/`}
+                >
+                  {item.icon && <img src={item.icon} alt="" width="18" height="18" loading="lazy" />}
+                  <span>{item.title}</span>
+                </a>
+              ))
+            }
+          </div>
         </div>
       </div>
     </div>
   </main>
+
+  <script>
+    const heroIcon = document.querySelector<HTMLImageElement>('img[data-demo-hero-icon]');
+    if (heroIcon) {
+      const showFallback = () => {
+        heroIcon.hidden = true;
+        const fallback = heroIcon.nextElementSibling;
+        if (fallback instanceof HTMLElement) fallback.hidden = false;
+      };
+      if (heroIcon.complete && heroIcon.naturalWidth === 0) {
+        showFallback();
+      } else {
+        heroIcon.addEventListener('error', showFallback, { once: true });
+      }
+    }
+
+    const phone = document.getElementById('sim-phone');
+    const screen = document.getElementById('sim-screen');
+    const iframe = document.getElementById('sim-iframe') as HTMLIFrameElement | null;
+    const loading = document.getElementById('sim-loading');
+    const chromeToggle = document.getElementById('sim-chrome-toggle');
+    const sizeButtons = document.querySelectorAll<HTMLButtonElement>('[data-sim-size]');
+    const refreshButtons = document.querySelectorAll<HTMLButtonElement>('[data-sim-refresh]');
+
+    let loadFallbackTimer: number | undefined;
+    const hideLoading = () => {
+      window.clearTimeout(loadFallbackTimer);
+      loading?.classList.add('is-hidden');
+    };
+    const showLoading = () => {
+      loading?.classList.remove('is-hidden');
+      window.clearTimeout(loadFallbackTimer);
+      loadFallbackTimer = window.setTimeout(hideLoading, 3000);
+    };
+
+    iframe?.addEventListener('load', hideLoading);
+    loadFallbackTimer = window.setTimeout(hideLoading, 3000);
+
+    sizeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const compact = btn.dataset.simSize === 'compact';
+        sizeButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+        phone?.classList.toggle('is-compact', compact);
+      });
+    });
+
+    chromeToggle?.addEventListener('click', () => {
+      const next = chromeToggle.getAttribute('aria-pressed') !== 'true';
+      chromeToggle.setAttribute('aria-pressed', String(next));
+      if (screen) screen.dataset.showChrome = String(next);
+    });
+
+    refreshButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!iframe) return;
+        showLoading();
+        try {
+          iframe.contentWindow?.location.reload();
+        } catch {
+          const src = iframe.getAttribute('src') || '';
+          iframe.setAttribute('src', src);
+        }
+      });
+    });
+  </script>
 </BaseLayout>
