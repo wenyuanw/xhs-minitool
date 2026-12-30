@@ -4,7 +4,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout title="404" description="页面不存在" noindex>
   <main class="section">
-    <h1>404</h1>
-    <p class="lead">页面不存在。<a href="/">返回首页</a></p>
+    <div class="notfound-wrap">
+      <span class="notfound-code">404</span>
+      <h1>这页好像走丢了</h1>
+      <p>你访问的地址不存在或已经移动，试试回到首页，或者去示例广场看看内置小工具。</p>
+      <div class="notfound-actions">
+        <a class="btn btn-primary" href="/">返回首页</a>
+        <a class="btn btn-ghost" href="/demos/">逛逛示例广场</a>
+        <a class="btn btn-soft" href="/docs/getting-started/">快速开始文档</a>
+      </div>
+    </div>
   </main>
 </BaseLayout>

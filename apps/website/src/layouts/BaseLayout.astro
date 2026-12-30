@@ -12,13 +12,18 @@ const {
 } = Astro.props;
 const pageTitle = title ? `${title} · XHS MiniTool` : 'XHS MiniTool';
 const canonicalUrl = noindex ? undefined : new URL(canonicalPath, Astro.site).href;
+
+const pathname = pagePath(Astro.url.pathname);
+const isHome = pathname === '/';
+const isDemos = pathname.startsWith('/demos/');
+const isDocs = pathname.startsWith('/docs/');
 ---
 
 <!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#FF2442" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
@@ -29,57 +34,194 @@ const canonicalUrl = noindex ? undefined : new URL(canonicalPath, Astro.site).hr
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
     <title>{pageTitle}</title>
   </head>
   <body>
-    <header class="site-header">
-      <a class="brand" href="/" aria-label="XHS MiniTool">
-        <span class="brand-mark">minitool</span>
-        <span class="brand-text">XHS MiniTool</span>
-      </a>
-      <nav class="nav" aria-label="主导航">
-        <a class="nav-link" href="/docs/getting-started/">文档</a>
-        <a class="nav-link" href="/demos/">Demo</a>
-        <a
-          class="nav-link nav-icon-link"
-          href="https://github.com/wenyuanw/xhs-minitool"
-          target="_blank"
-          rel="noopener"
-          aria-label="GitHub"
-        >
-          <Icon name="github" />
-          <span class="nav-label">GitHub</span>
+    <header class="site-header" id="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label="XHS MiniTool 首页">
+          <span class="brand-mark">minitool</span>
+          <span class="brand-text">XHS MiniTool</span>
+          <span class="brand-ver">v{version}</span>
         </a>
-        <a
-          class="nav-link nav-icon-link nav-cta"
-          href="https://www.npmjs.com/package/create-xhs-minitool"
-          target="_blank"
-          rel="noopener"
-          aria-label="npm"
-        >
-          <Icon name="npm" />
-          <span class="nav-label">npm</span>
-        </a>
-      </nav>
+        <nav class="nav-channels" aria-label="主导航">
+          <a class="nav-channel" href="/" aria-current={isHome ? 'page' : undefined}>首页</a>
+          <a class="nav-channel" href="/demos/" aria-current={isDemos ? 'page' : undefined}>
+            <span class="label-full">示例广场</span>
+            <span class="label-short">示例</span>
+          </a>
+          <a class="nav-channel" href="/docs/getting-started/" aria-current={isDocs ? 'page' : undefined}>
+            <span class="label-full">开发文档</span>
+            <span class="label-short">文档</span>
+          </a>
+        </nav>
+        <div class="nav-actions">
+          <a
+            class="nav-action"
+            href="https://github.com/wenyuanw/xhs-minitool"
+            target="_blank"
+            rel="noopener"
+            aria-label="GitHub"
+          >
+            <Icon name="github" />
+            <span class="nav-label">GitHub</span>
+          </a>
+          <a
+            class="nav-action nav-action--npm"
+            href="https://www.npmjs.com/package/create-xhs-minitool"
+            target="_blank"
+            rel="noopener"
+            aria-label="npm"
+          >
+            <Icon name="npm" class="icon icon-npm" />
+            <span class="nav-label">npm</span>
+          </a>
+        </div>
+      </div>
     </header>
+
     <slot />
+
     <footer class="site-footer">
-      <p>小红书小工具脚手架 v{version} · <code>npx create-xhs-minitool@latest</code></p>
-      <p class="footer-links">
-        <a href="/llms.txt">llms.txt</a>
-        <a href="https://github.com/wenyuanw/xhs-minitool" target="_blank" rel="noopener">
-          <Icon name="github" />
-          <span>GitHub</span>
-        </a>
-        <a href="https://www.npmjs.com/package/create-xhs-minitool" target="_blank" rel="noopener">
-          <Icon name="npm" />
-          <span>npm</span>
-        </a>
-        <a href="https://wenyuanw.me/privacy/zh" rel="privacy-policy" hreflang="zh-CN">隐私政策</a>
-      </p>
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-brand__row">
+            <span class="brand-mark">minitool</span>
+            <span>XHS MiniTool</span>
+          </div>
+          <p>面向小红书小工具开发者的社区脚手架。Vite + 原生 JS，内置离线打包、校验、示例广场与 AI Agent 规范。</p>
+          <button
+            class="footer-cli"
+            type="button"
+            data-copy-text="npx create-xhs-minitool@latest"
+            data-toast="创建命令已复制"
+            aria-label="复制 npx create-xhs-minitool@latest"
+          >
+            <span>npx create-xhs-minitool@latest</span>
+            <Icon name="copy" />
+          </button>
+        </div>
+        <div class="footer-col">
+          <h3>文档指南</h3>
+          <ul>
+            <li><a href="/docs/getting-started/">快速开始</a></li>
+            <li><a href="/docs/agent-management/">Agent 托管</a></li>
+            <li><a href="/docs/packaging/">打包与校验</a></li>
+            <li><a href="/docs/container-limits/">容器约束</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>示例与生态</h3>
+          <ul>
+            <li><a href="/demos/">示例广场</a></li>
+            <li><a href="/docs/official-resources/">官方资源</a></li>
+            <li><a href="/docs/monorepo/">参与仓库开发</a></li>
+            <li>
+              <a href="https://creator.xiaohongshu.com/new/red-app" target="_blank" rel="noopener">
+                创作服务平台
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>小红书小工具脚手架 v{version}</span>
+        <p class="footer-links">
+          <a href="/llms.txt">llms.txt</a>
+          <a href="https://github.com/wenyuanw/xhs-minitool" target="_blank" rel="noopener">
+            <Icon name="github" />
+            <span>GitHub</span>
+          </a>
+          <a href="https://www.npmjs.com/package/create-xhs-minitool" target="_blank" rel="noopener">
+            <Icon name="npm" />
+            <span>npm</span>
+          </a>
+          <a href="https://wenyuanw.me/privacy/zh" rel="privacy-policy" hreflang="zh-CN">隐私政策</a>
+        </p>
+      </div>
     </footer>
+
+    <div class="site-toast" id="site-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" title="回到顶部">
+      <Icon name="arrow-up" />
+    </button>
+
+    <script>
+      declare global {
+        interface Window {
+          __xhsToast?: (message: string) => void;
+        }
+      }
+
+      const toastEl = document.getElementById('site-toast');
+      let toastTimer: number | undefined;
+      window.__xhsToast = (message: string) => {
+        if (!toastEl) return;
+        window.clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.remove('is-visible');
+        }, 2000);
+      };
+
+      const header = document.getElementById('site-header');
+      const backToTop = document.getElementById('back-to-top');
+      const syncScrollState = () => {
+        const y = window.scrollY;
+        if (header) header.dataset.scrolled = y > 16 ? 'true' : 'false';
+        if (backToTop) backToTop.classList.toggle('is-visible', y > 420);
+      };
+      syncScrollState();
+      window.addEventListener('scroll', syncScrollState, { passive: true });
+
+      backToTop?.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.addEventListener('click', async (event) => {
+        const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-copy-text]') : null;
+        if (!target) return;
+        const text = target.dataset.copyText ?? '';
+        if (!text) return;
+
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.setAttribute('readonly', '');
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          try {
+            ok = document.execCommand('copy');
+          } catch {
+            ok = false;
+          }
+          area.remove();
+        }
+
+        if (ok) {
+          target.classList.add('is-copied');
+          const label = target.querySelector<HTMLElement>('[data-copy-btn-label]');
+          const prevLabel = label?.textContent;
+          if (label) label.textContent = '已复制';
+          window.__xhsToast?.(target.dataset.toast || '已复制到剪贴板');
+          window.setTimeout(() => {
+            target.classList.remove('is-copied');
+            if (label && prevLabel !== undefined) label.textContent = prevLabel;
+          }, 1600);
+        } else {
+          window.__xhsToast?.('复制失败，请手动选中复制');
+        }
+      });
+    </script>
   </body>
 </html>

@@ -6,38 +6,38 @@ const guide = 'https://miniapp-sandbox.xiaohongshu.com/minitool/guide';
 <DocsLayout slug="container-limits" title="小红书小工具容器限制与平台能力" description="图像处理、活动邀请、好友榜、AI 对话等平台能力的版本和授权要求，以及离线 H5 的限制。">
   <h1>容器约束</h1>
   <p>小工具以离线 H5 包运行。页面不能直接访问外网，但能按条件使用小红书提供的服务。以下内容于 2026-12-30 对照<a href={guide}>官方开发者文档</a>更新，具体以当前账号开放范围和目标客户端为准。</p>
-  <p><strong>上传前核对权限。</strong>按<a href={guide + '/docs/notice-permission-check'}>平台通知</a>，2026-12-22 起，未在上传时勾选的权限会被拦截。已上线作品也要检查相机、麦克风、头像昵称等实际使用的权限，补勾后重新提审，发布更新再验证。</p>
-  <p><strong>移除对关注状态的依赖。</strong><a href={guide + '/docs/notice-follow-popup-retirement'}>关注状态查询</a>从 2026-12-31 起逐步下线。兼容调用将统一返回「已关注」，真实关注关系不变。关注弹窗已下线，用户仍可在右上角「更多」中关注作者。</p>
+  <p class="doc-callout"><strong>上传前核对权限。</strong>按<a href={guide + '/docs/notice-permission-check'}>平台通知</a>，2026-12-22 起，未在上传时勾选的权限会被拦截。已上线作品也要检查相机、麦克风、头像昵称等实际使用的权限，补勾后重新提审，发布更新再验证。</p>
+  <p class="doc-callout"><strong>移除对关注状态的依赖。</strong><a href={guide + '/docs/notice-follow-popup-retirement'}>关注状态查询</a>从 2026-12-31 起逐步下线。兼容调用将统一返回「已关注」，真实关注关系不变。关注弹窗已下线，用户仍可在右上角「更多」中关注作者。</p>
 
   <h2>平台能力与开放条件</h2>
-  <h3>付费功能</h3>
+  <h3 id="payment">付费功能</h3>
   <p>可在<a href="https://creator.xiaohongshu.com/new/red-app">创作服务平台</a>或在具备资格时通过第三方 Agent 提审配置付费模式、定价与赞赏，开通条件与创服一致。按<a href="https://agree.xiaohongshu.com/h5/terms/ZXXY20260630004/-1">小工具服务协议第六章</a>，免费和付费模式选定后不能互换。公开 JS API 未提供下单、查单或校验购买权益的方法。9.53.3+ 的<a href={guide + '/docs/platform-api-reward'}>赞赏</a>和<a href={guide + '/docs/platform-api-close-retention'}>赞赏挽留</a>需在创服或提审时开通赞赏，回调不能用于解锁付费内容。</p>
 
-  <h3><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a> · 9.51+</h3>
+  <h3 id="cloud-storage"><a href={guide + '/docs/platform-api-cloud-storage'}>云存储</a> · 9.51+</h3>
   <p>同一用户可以跨设备恢复本工具的存档和草稿。通过 <code>addCloudStorage</code>、<code>queryCloudStorage</code>、<code>updateCloudStorage</code> 和 <code>removeCloudStorage</code> 管理记录。每批最多 100 条，每条 <code>content</code> 是最多 64 KiB 的对象。更新会整行覆盖，写入要逐项检查结果，遇到 <code>UNKNOWN</code> 或错误码 2004 时只查询核实，不直接重发。未授权（1006）时隐藏入口，保留本地操作。</p>
 
-  <h3><a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a> · 9.51+</h3>
+  <h3 id="leaderboard"><a href={guide + '/docs/platform-api-leaderboard'}>排行榜</a> · 9.51+</h3>
   <p>游戏结算时用 <code>submitScore</code> 提交成绩，上传时勾选<strong>用户头像昵称授权</strong>。<code>getRankList</code> 读取前 100 名，<code>getMyRank</code> 先看状态再展示名次。按日、周、月和总榜分别缓存 30–60 秒。未授权（1005）时隐藏入口，榜单尚未就绪（2002）时稍后重试。</p>
 
-  <h3><a href={guide + '/docs/platform-api-friend-rank'}>好友榜</a> · 白名单内测</h3>
+  <h3 id="friend-rank"><a href={guide + '/docs/platform-api-friend-rank'}>好友榜</a> · 白名单内测</h3>
   <p>好友榜与公开排行榜独立。iOS 和 Android 9.61 起灰度验证，9.62 起接入真实成绩，仍需平台开放。结算时用 <code>setImRankData</code> 提交十进制字符串分数。玩家主动点击后用 <code>getImRankList</code> 打开平台榜单，需登录和 <code>friendScore</code> 授权。只支持周榜、月榜和总榜，不返回好友列表或本人名次。授权失败仍可继续游戏。</p>
 
-  <h3><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a> · 无需申请</h3>
+  <h3 id="ai"><a href={guide + '/docs/platform-api-ai'}>AI 文本生成</a> · 无需申请</h3>
   <p>所有小工具均可使用，发布时在「高级能力」中勾选「AI 对话」。仅在小红书 App 小工具容器内有效。遇到 <code>AI_NOT_ALLOWED</code> 时核对已发布版本的配置。</p>
   <p>用 <code>window.xhs.AI.createModel</code> 创建模型，<code>generateText</code> 一次返回整段文本。可用 <code>DeepSeek-V4.1-Flash-1017</code>。自行裁剪对话并处理每日限额、内容拦截和空回复。不要嵌入 API 密钥。</p>
 
-  <h3><a href={guide + '/docs/platform-api-share'}>分享</a> · 9.53+ 全屏容器</h3>
+  <h3 id="share"><a href={guide + '/docs/platform-api-share'}>分享</a> · 9.53+ 全屏容器</h3>
   <p>用 <code>share</code> 分享工具卡片或指定图片。指定的 <code>image_resource</code> 仅用于站内私信，站外使用页面截图海报。每人每工具每天最多拉起 10 次，回调无法证明对方已收到。</p>
 
-  <h3><a href={guide + '/docs/platform-api-invite'}>活动邀请分享</a> · 双方均需 9.61+</h3>
+  <h3 id="invite"><a href={guide + '/docs/platform-api-invite'}>活动邀请分享</a> · 双方均需 9.61+</h3>
   <p>登录后由用户在全屏页点击发起 <code>shareWithInvite</code>。每期活动共用同一 <code>activityId</code>，由 1–10 位英文字母或数字组成，保留大小写和前导零。按北京时间每人每工具每天最多完成 5 次。只有 <code>status</code> 为 <code>success</code> 才表示分享动作完成，还需区分取消和结果未知。</p>
   <p>启动时读取一次 <code>getShareEntryResult</code> 并复用结果，重复读取会丢失新人标识。用 <code>getMyInviteStats</code> 的累计人数更新进度，按活动和档位避免重复发奖。不得要求邀请后才能继续使用或通关。</p>
 
-  <h3><a href={guide + '/docs/platform-api-post-note'}>发布笔记</a></h3>
+  <h3 id="post-note"><a href={guide + '/docs/platform-api-post-note'}>发布笔记</a></h3>
   <p><code>postNote</code> 需要至少一种媒体。标题最多 20 字，正文最多 1000 字，图片最多 18 张。视频用 <code>video_resources</code>，实况用 <code>live_photo_resources</code>。实况与 <code>pageType</code> 要求 9.43+。用户仍可编辑或取消，提交后还需审核。</p>
   <p>9.62+ 可在顶层传 <code>mentionAuthor</code>，选用 <code>template1</code>、<code>template2</code> 或 <code>template3</code>，由客户端追加作者署名。低版本或版本未知时省略此字段，保留原有发布流程。</p>
 
-  <h3><a href={guide + '/docs/platform-api-image-processing'}>图像处理</a> · 9.56+ 内测</h3>
+  <h3 id="image-processing"><a href={guide + '/docs/platform-api-image-processing'}>图像处理</a> · 9.56+ 内测</h3>
   <p>支持人物抠图、肤色、人体姿态、人脸关键点、三维人脸、人体网格和宠物识别。准备、处理和释放使用同一个 <code>algorithmId</code>。传入本工具可读的 JPEG、PNG 或 WebP 路径，最多 12 MiB，宽高各不超过 1536 像素。准备成功后在 <code>finally</code> 释放，效果不可用时保留原图和手动编辑。</p>
   <p>示例中的 <code>chooseMedia</code> 选图另需 9.59+。已有本地路径可以跳过选图。草稿无法恢复、导出无声或实况变静图时，按<a href={guide + '/docs/image-creation-faq'}>图像创作 FAQ</a>分别检查选材、合成、草稿、相册和发布页。</p>
 

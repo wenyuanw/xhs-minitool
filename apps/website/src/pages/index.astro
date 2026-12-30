@@ -1,29 +1,310 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AgentPrompt from '../components/AgentPrompt.astro';
+import DemoCard from '../components/DemoCard.astro';
+import Icon from '../components/Icon.astro';
+import demos from '../data/demos.json';
+import { demoCategories } from '../data/demoMeta';
+import { sonyShutterId, sonyShutterPreview } from '../data/seo.mjs';
+import { version } from '../../package.json';
+
+const homeCategories = demoCategories.filter((c) => c.id !== 'starter');
+
+const workflows = [
+  {
+    num: 'STEP 01',
+    title: '一行初始化',
+    desc: '生成 Vite + 原生 JS 项目，已配好小红书离线构建、打包脚本与 AI 开发规范。',
+    command: 'npx create-xhs-minitool@latest',
+    toast: '初始化命令已复制',
+  },
+  {
+    num: 'STEP 02',
+    title: '查阅官方能力',
+    desc: '按中文关键词或 API 名检索最新官方文档、版本要求与权限通知。',
+    command: 'pnpm guide featured',
+    toast: '查文档命令已复制',
+  },
+  {
+    num: 'STEP 03',
+    title: '打包校验上线',
+    desc: '整理为根目录含 index.html 的合规 zip，上传前自动扫描常见容器限制。',
+    command: 'pnpm build && pnpm validate',
+    toast: '打包校验命令已复制',
+  },
+];
+
+const capabilities = [
+  {
+    icon: 'trophy',
+    title: '排行榜',
+    badge: '9.51+',
+    desc: '结算提交单局成绩，读取日 / 周 / 月 / 总榜与个人名次，未授权时保留单机玩法。',
+    href: '/docs/container-limits/#leaderboard',
+  },
+  {
+    icon: 'cloud',
+    title: '云存储',
+    badge: '9.51+',
+    desc: '同账号跨设备恢复存档、草稿与收藏，支持分批增删改查与写入结果核对。',
+    href: '/docs/container-limits/#cloud-storage',
+  },
+  {
+    icon: 'sparkles',
+    title: 'AI 文本生成',
+    badge: '无需申请',
+    desc: '向所有小工具开放，无需内置 API 密钥，发布时勾选「AI 对话」能力即可调用。',
+    href: '/docs/container-limits/#ai',
+  },
+  {
+    icon: 'image',
+    title: '发布笔记',
+    badge: '9.62+ 署名',
+    desc: '携带图片、视频或实况图唤起小红书发布页，高版本支持可选追加作者署名。',
+    href: '/docs/container-limits/#post-note',
+  },
+  {
+    icon: 'wand',
+    title: '图像处理',
+    badge: '9.56+ 内测',
+    desc: '提供人物抠图、肤色、姿态、人脸与宠物识别等本地算法能力，需按流程释放资源。',
+    href: '/docs/container-limits/#image-processing',
+  },
+  {
+    icon: 'bot',
+    title: 'Agent 托管',
+    badge: '扫码预览',
+    desc: '通过创服口令接入管理 CLI，让 AI 协助上传、生成手机预览码、核对配置并送审。',
+    href: '/docs/agent-management/',
+  },
+];
 ---
 
-<BaseLayout title="小红书小工具开发脚手架" description="一键创建小红书小工具项目，本地开发并打包成可上传到创作服务平台的 zip。">
-  <main class="hero">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <div class="hero-logo" aria-hidden="true">minitool</div>
-        <h1 class="hero-brand">XHS <span>MiniTool</span></h1>
-        <p>一条命令创建小红书小工具。跟着示例接入排行榜和云存储，开发完成后一键打包、校验。</p>
-        <div class="hero-actions">
-          <div class="cmd" aria-label="创建命令">
-            <span aria-hidden="true">$</span>
-            <code>npx create-xhs-minitool@latest</code>
+<BaseLayout
+  title="小红书小工具开发脚手架"
+  description="一键创建小红书小工具项目，本地开发并打包成可上传到创作服务平台的 zip。"
+>
+  <main>
+    <section class="home-hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow__text">小红书离线 H5 小工具脚手架</span>
+            <span class="hero-eyebrow__ver">v{version}</span>
           </div>
+          <h1 class="hero-title">
+            把创意做成<br />
+            <span class="hero-accent">小红书小工具</span>
+          </h1>
+          <p class="hero-desc">
+            从新建目录、本地预览到一键打包合规 zip。内置示例广场与排行榜、云存储参考实现，配套最新 AI Agent 开发规范。
+          </p>
+
+          <div class="cli-bar" aria-label="创建命令">
+            <div class="cli-tabs" role="group" aria-label="切换包管理器">
+              <button
+                type="button"
+                class="cli-tab"
+                data-cli-mode="npx"
+                data-cmd="npx create-xhs-minitool@latest"
+                aria-pressed="true"
+              >
+                npx
+              </button>
+              <button
+                type="button"
+                class="cli-tab"
+                data-cli-mode="pnpm"
+                data-cmd="pnpm create xhs-minitool@latest"
+                aria-pressed="false"
+              >
+                pnpm
+              </button>
+            </div>
+            <code class="cli-cmd" id="hero-cli-cmd">npx create-xhs-minitool@latest</code>
+            <button
+              type="button"
+              class="cli-copy"
+              id="hero-cli-copy"
+              data-copy-text="npx create-xhs-minitool@latest"
+              data-toast="创建命令已复制"
+              aria-label="复制创建命令"
+            >
+              <Icon name="copy" />
+              <span data-copy-btn-label>复制</span>
+            </button>
+          </div>
+
           <div class="cta-row">
-            <a class="btn btn-primary" href="/docs/getting-started/">阅读文档</a>
-            <a class="btn btn-ghost" href="/demos/">查看 Demo</a>
+            <a class="btn btn-primary" href="/docs/getting-started/">
+              <span>3 分钟快速开始</span>
+              <Icon name="arrow-right" />
+            </a>
+            <a class="btn btn-ghost" href="/demos/">逛逛示例广场</a>
+            <a class="btn-link" href="/docs/agent-management/">
+              <span>Agent 托管指南</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics" aria-label="项目特点">
+            <span class="hero-metric"><strong>{demos.length} 个</strong><span>可运行示例</span></span>
+            <span class="hero-metric"><strong>离线 H5</strong><span>一键打包校验</span></span>
+            <span class="hero-metric"><strong>AI Agent</strong><span>友好规范指引</span></span>
           </div>
         </div>
+
+        <aside class="hero-agent" aria-label="AI 创建方式">
+          <AgentPrompt />
+        </aside>
       </div>
-      <aside class="hero-agent" aria-label="AI 创建方式">
-        <AgentPrompt />
-      </aside>
-    </div>
+    </section>
+
+    <section class="home-section" id="home-demos">
+      <div class="section-head">
+        <div>
+          <h2>发现示例广场</h2>
+          <p>点击即可在浏览器体验玩法与界面，排行榜和云同步等平台能力需在小红书客户端验证。</p>
+        </div>
+        <a class="btn-link" href="/demos/">
+          <span>查看全部</span>
+          <Icon name="arrow-right" />
+        </a>
+      </div>
+
+      <div class="section-toolbar">
+        <div class="filter-pills" role="group" aria-label="按分类筛选示例" data-home-filters>
+          {
+            homeCategories.map((cat, index) => (
+              <button
+                type="button"
+                class="filter-pill"
+                data-filter={cat.id}
+                aria-pressed={index === 0 ? 'true' : 'false'}
+              >
+                {cat.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="demo-grid" data-home-grid>
+        {
+          demos.map((demo) => (
+            <DemoCard
+              demo={demo}
+              href={demo.id === sonyShutterId ? sonyShutterPreview : `/demos/${demo.id}/`}
+            />
+          ))
+        }
+        <a class="demo-cta-card" href="/docs/getting-started/" data-home-cta>
+          <span class="demo-cta-card__icon" aria-hidden="true">
+            <Icon name="sparkles" />
+          </span>
+          <h3>创建你的第一个小工具</h3>
+          <p>3 分钟初始化项目，本地预览并打包合规 zip</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="section-head">
+        <div>
+          <h2>三步上线工作流</h2>
+          <p>从新建目录到生成符合容器要求的代码包，每一步都有现成命令。</p>
+        </div>
+      </div>
+      <div class="workflow-grid">
+        {
+          workflows.map((step) => (
+            <article class="workflow-card">
+              <span class="workflow-card__badge">{step.num}</span>
+              <h3>{step.title}</h3>
+              <p>{step.desc}</p>
+              <button
+                type="button"
+                class="cmd-chip"
+                data-copy-text={step.command}
+                data-toast={step.toast}
+                aria-label={`复制命令：${step.command}`}
+              >
+                <span class="cmd-chip__text">{step.command}</span>
+                <Icon name="copy" />
+              </button>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="section-head">
+        <div>
+          <h2>小红书容器能力速览</h2>
+          <p>了解开放条件、客户端版本要求与授权边界，减少提审踩坑。</p>
+        </div>
+        <a class="btn-link" href="/docs/container-limits/">
+          <span>全部约束</span>
+          <Icon name="arrow-right" />
+        </a>
+      </div>
+      <div class="cap-grid">
+        {
+          capabilities.map((cap) => (
+            <a class="cap-card" href={cap.href}>
+              <div class="cap-card__head">
+                <span class="cap-card__title-group">
+                  <span class="cap-card__icon" aria-hidden="true">
+                    <Icon name={cap.icon} />
+                  </span>
+                  <h3>{cap.title}</h3>
+                </span>
+                <span class="xhs-tag xhs-tag--rose">{cap.badge}</span>
+              </div>
+              <p>{cap.desc}</p>
+              <span class="cap-card__foot" aria-hidden="true">
+                <span class="cap-card__more">查看说明</span>
+                <Icon name="arrow-right" class="icon cap-card__arrow" />
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
   </main>
+
+  <script>
+    const cliTabs = document.querySelectorAll<HTMLButtonElement>('[data-cli-mode]');
+    const cliCmd = document.getElementById('hero-cli-cmd');
+    const cliCopy = document.getElementById('hero-cli-copy');
+
+    cliTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const cmd = tab.dataset.cmd ?? '';
+        cliTabs.forEach((btn) => btn.setAttribute('aria-pressed', String(btn === tab)));
+        if (cliCmd) cliCmd.textContent = cmd;
+        if (cliCopy) cliCopy.dataset.copyText = cmd;
+      });
+    });
+
+    const filterGroup = document.querySelector('[data-home-filters]');
+    const grid = document.querySelector('[data-home-grid]');
+    if (filterGroup && grid) {
+      const buttons = filterGroup.querySelectorAll<HTMLButtonElement>('[data-filter]');
+      const cards = grid.querySelectorAll<HTMLElement>('[data-demo-card]');
+      const ctaCard = grid.querySelector<HTMLElement>('[data-home-cta]');
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.filter ?? 'all';
+          buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+          cards.forEach((card) => {
+            card.hidden = cat !== 'all' && card.dataset.category !== cat;
+          });
+          if (ctaCard) ctaCard.hidden = cat !== 'all';
+        });
+      });
+    }
+  </script>
 </BaseLayout>

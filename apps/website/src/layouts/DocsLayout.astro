@@ -1,35 +1,90 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 
-const docs = [
-  { slug: 'getting-started', title: '快速开始' },
-  { slug: 'agent-management', title: 'Agent 托管' },
-  { slug: 'project-structure', title: '项目结构' },
-  { slug: 'packaging', title: '打包与校验' },
-  { slug: 'container-limits', title: '容器约束' },
-  { slug: 'official-resources', title: '官方资源' },
-  { slug: 'monorepo', title: '参与仓库开发' },
+const navGroups = [
+  {
+    label: '入门与工作流',
+    items: [
+      { slug: 'getting-started', title: '快速开始' },
+      { slug: 'agent-management', title: 'Agent 托管' },
+      { slug: 'project-structure', title: '项目结构' },
+      { slug: 'packaging', title: '打包与校验' },
+    ],
+  },
+  {
+    label: '平台与贡献',
+    items: [
+      { slug: 'container-limits', title: '容器约束' },
+      { slug: 'official-resources', title: '官方资源' },
+      { slug: 'monorepo', title: '参与仓库开发' },
+    ],
+  },
 ];
 
+const docs = navGroups.flatMap((group) => group.items);
 const { slug, title, description } = Astro.props;
+const currentIndex = docs.findIndex((item) => item.slug === slug);
+const prevDoc = currentIndex > 0 ? docs[currentIndex - 1] : undefined;
+const nextDoc = currentIndex >= 0 && currentIndex < docs.length - 1 ? docs[currentIndex + 1] : undefined;
 ---
 
 <BaseLayout title={title} description={description}>
+  <div class="doc-progress" id="doc-progress" aria-hidden="true"></div>
+
   <div class="doc-layout">
     <aside class="doc-nav" aria-label="文档导航">
       {
-        docs.map((item) => (
-          <a href={`/docs/${item.slug}/`} aria-current={item.slug === slug ? 'page' : undefined}>
-            {item.title}
-          </a>
+        navGroups.map((group) => (
+          <div class="doc-nav__group">
+            <span class="doc-nav__label">{group.label}</span>
+            {group.items.map((item) => (
+              <a href={`/docs/${item.slug}/`} aria-current={item.slug === slug ? 'page' : undefined}>
+                {item.title}
+              </a>
+            ))}
+          </div>
         ))
       }
     </aside>
+
     <article class="doc">
       <slot />
+
+      {
+        (prevDoc || nextDoc) && (
+          <nav class="doc-pager" aria-label="上下篇文档">
+            {prevDoc ? (
+              <a class="doc-pager__prev" href={`/docs/${prevDoc.slug}/`}>
+                <span class="doc-pager__dir">← 上一篇</span>
+                <span class="doc-pager__title">{prevDoc.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+            {nextDoc && (
+              <a class="doc-pager__next" href={`/docs/${nextDoc.slug}/`}>
+                <span class="doc-pager__dir">下一篇 →</span>
+                <span class="doc-pager__title">{nextDoc.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
     </article>
+
+    <aside class="doc-toc" id="doc-toc" aria-label="本页目录" hidden>
+      <p class="doc-toc__title">本页目录</p>
+      <ul class="doc-toc__list" id="doc-toc-list"></ul>
+    </aside>
   </div>
+
   <script>
+    declare global {
+      interface Window {
+        __xhsToast?: (message: string) => void;
+      }
+    }
+
     function enhanceDocCodeBlocks() {
       document.querySelectorAll('.doc > pre, .doc pre[data-copy-code]').forEach((pre) => {
         if (!(pre instanceof HTMLPreElement)) return;
@@ -48,7 +103,7 @@ const { slug, title, description } = Astro.props;
         wrap.appendChild(btn);
 
         const readCode = () => (pre.querySelector('code')?.textContent ?? pre.textContent ?? '').replace(/\n$/, '');
-        let timer: number;
+        let timer: number | undefined;
         const reset = () => {
           window.clearTimeout(timer);
           btn.textContent = '复制';
@@ -63,6 +118,7 @@ const { slug, title, description } = Astro.props;
             if (text !== readCode()) return;
             btn.textContent = '已复制';
             btn.classList.add('is-copied');
+            window.__xhsToast?.('代码已复制');
           } catch {
             if (text !== readCode()) return;
             const range = document.createRange();
@@ -71,12 +127,95 @@ const { slug, title, description } = Astro.props;
             selection?.removeAllRanges();
             selection?.addRange(range);
             btn.textContent = '请手动复制';
+            window.__xhsToast?.('已选中代码，请手动复制');
           }
           timer = window.setTimeout(reset, 1600);
         });
       });
     }
 
+    function buildDocToc() {
+      const tocAside = document.getElementById('doc-toc');
+      const tocList = document.getElementById('doc-toc-list');
+      const article = document.querySelector('.doc');
+      if (!tocAside || !tocList || !article) return;
+
+      const headings = Array.from(article.querySelectorAll<HTMLHeadingElement>('h2'));
+      if (headings.length < 2) {
+        tocAside.hidden = true;
+        return;
+      }
+
+      const links: HTMLAnchorElement[] = [];
+      headings.forEach((h2, idx) => {
+        if (!h2.id) {
+          h2.id = `section-${idx + 1}`;
+        }
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = `#${h2.id}`;
+        a.textContent = h2.textContent?.trim() ?? '';
+        li.appendChild(a);
+        tocList.appendChild(li);
+        links.push(a);
+      });
+      tocAside.hidden = false;
+
+      const setActive = (id: string) => {
+        links.forEach((link) => {
+          link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
+        });
+      };
+
+      if (headings[0]?.id) setActive(headings[0].id);
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible[0]?.target.id) {
+            setActive(visible[0].target.id);
+          }
+        },
+        { rootMargin: '-90px 0px -65% 0px', threshold: [0, 1] },
+      );
+      headings.forEach((h2) => observer.observe(h2));
+    }
+
+    function initReadingProgress() {
+      const bar = document.getElementById('doc-progress');
+      const article = document.querySelector<HTMLElement>('.doc');
+      if (!bar || !article) return;
+
+      const update = () => {
+        const rect = article.getBoundingClientRect();
+        const total = article.offsetHeight - window.innerHeight * 0.6;
+        if (total <= 0) {
+          bar.style.width = '100%';
+          return;
+        }
+        const scrolled = Math.max(0, -rect.top);
+        const pct = Math.min(100, Math.max(0, (scrolled / total) * 100));
+        bar.style.width = `${pct.toFixed(1)}%`;
+      };
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update, { passive: true });
+    }
+
+    function centerMobileActiveNav() {
+      if (window.innerWidth >= 880) return;
+      const nav = document.querySelector<HTMLElement>('.doc-nav');
+      const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!nav || !current) return;
+      const targetLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+      nav.scrollLeft = Math.max(0, targetLeft);
+    }
+
     enhanceDocCodeBlocks();
+    buildDocToc();
+    initReadingProgress();
+    centerMobileActiveNav();
   </script>
 </BaseLayout>

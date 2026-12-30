@@ -80,13 +80,6 @@ const examples = [
 </DocsLayout>
 
 <style>
-  .notice {
-    background: #fff3f3;
-    border-left: 3px solid var(--accent);
-    border-radius: 0 10px 10px 0;
-    padding: .9rem 1.1rem;
-    font-size: .94rem;
-  }
   .steps {
     margin: 2rem 0;
     padding: 0;
@@ -96,7 +89,7 @@ const examples = [
   }
   .steps > li {
     position: relative;
-    padding: 0 0 1.6rem 2.95rem;
+    padding: 0 0 1.75rem 3.1rem;
     counter-increment: step;
   }
   .steps > li:last-child { padding-bottom: 0; }
@@ -107,30 +100,39 @@ const examples = [
     left: 0;
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: 2.1rem;
+    height: 2.1rem;
     color: #fff;
-    background: var(--accent-deep);
-    font: 600 1rem var(--font-body);
+    background: var(--xhs-red);
+    font: 700 0.95rem var(--font-display);
     border-radius: 50%;
+    box-shadow: 0 4px 12px rgb(255 36 66 / 24%);
   }
   .steps > li:not(:last-child)::after {
     content: '';
     position: absolute;
-    inset: 2.5rem auto .45rem 1rem;
-    border-left: 1px solid var(--line);
+    inset: 2.55rem auto 0.45rem 1.05rem;
+    border-left: 1.5px solid var(--line);
   }
-  .steps h2 { margin: 0; font-size: 1.25rem; line-height: 2rem; }
-  .steps p { margin: .5rem 0 0; }
+  .steps h2 { margin: 0; font-size: 1.2rem; line-height: 2.1rem; padding-top: 0; }
+  .steps p { margin: 0.5rem 0 0; }
   .steps a.btn {
-    margin: 1rem 0 .35rem;
-    padding: .6rem 1.15rem;
-    gap: .55rem;
-    background: var(--accent-deep);
+    margin: 1rem 0 0.35rem;
+    min-height: 40px;
+    padding: 0.55rem 1.2rem;
+    gap: 0.45rem;
+    background: var(--xhs-red);
     color: #fff;
     text-decoration: none;
+    box-shadow: var(--shadow-red);
   }
-  .steps a.btn:hover { background: #bb1129; }
-  details { margin-top: .8rem; font-size: .95rem; }
-  summary { cursor: pointer; font-weight: 600; }
+  .steps a.btn:hover { background: var(--xhs-red-hover); }
+  .steps details { margin-top: 0.85rem; font-size: 0.93rem; }
+  @media (max-width: 560px) {
+    .steps { margin: 1.5rem 0; }
+    .steps > li { padding: 0 0 1.35rem 2.35rem; }
+    .steps > li::before { width: 1.75rem; height: 1.75rem; font-size: 0.82rem; }
+    .steps > li:not(:last-child)::after { inset: 2.15rem auto 0.35rem 0.875rem; }
+    .steps h2 { font-size: 1.08rem; line-height: 1.75rem; }
+  }
 </style>

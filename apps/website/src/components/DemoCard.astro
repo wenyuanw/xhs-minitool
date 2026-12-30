@@ -1,0 +1,137 @@
+---
+import Icon from './Icon.astro';
+import { getDemoMeta } from '../data/demoMeta';
+
+interface DemoItem {
+  id: string;
+  title: string;
+  name: string;
+  description: string;
+  path: string;
+  icon?: string;
+}
+
+interface Props {
+  demo: DemoItem;
+  href: string;
+  external?: boolean;
+}
+
+const { demo, href, external = false } = Astro.props;
+const meta = getDemoMeta(demo.id);
+const monogram = demo.title.trim().slice(0, 1) || demo.name.slice(0, 1).toUpperCase();
+const searchText = [
+  demo.title,
+  demo.description,
+  demo.name,
+  meta.categoryLabel,
+  meta.badge,
+  ...meta.tags,
+]
+  .join(' ')
+  .toLowerCase();
+---
+
+<a
+  class="demo-card"
+  href={href}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener' : undefined}
+  data-demo-card
+  data-category={meta.category}
+  data-search={searchText}
+>
+  <div class="demo-card__cover" style={`--card-surface: ${meta.surface}`}>
+    <svg class="demo-card__motif" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {meta.category === 'game' ? (
+        <g fill="currentColor" opacity="0.55">
+          <rect x="24" y="138" width="26" height="44" rx="7" />
+          <rect x="58" y="114" width="26" height="68" rx="7" />
+          <rect x="242" y="42" width="54" height="18" rx="9" />
+          <rect x="256" y="68" width="40" height="10" rx="5" opacity="0.65" />
+          <circle cx="268" cy="144" r="30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.7" />
+          <path d="M52 54l4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10z" opacity="0.7" />
+        </g>
+      ) : meta.category === 'creative' ? (
+        <g opacity="0.65">
+          <rect x="18" y="84" width="66" height="82" rx="12" fill="currentColor" transform="rotate(-11 51 125)" />
+          <rect x="234" y="34" width="68" height="86" rx="12" fill="currentColor" transform="rotate(10 268 77)" />
+          <path d="M36 44h16v-2H34v18h2V44zM284 156h-16v2h18v-18h-2v16z" fill="currentColor" />
+          <circle cx="264" cy="146" r="14" fill="none" stroke="currentColor" stroke-width="2.5" />
+        </g>
+      ) : meta.category === 'starter' ? (
+        <g opacity="0.6">
+          <rect x="24" y="46" width="90" height="114" rx="12" fill="currentColor" />
+          <circle cx="40" cy="64" r="3.5" fill="rgb(255 36 66 / 28%)" />
+          <circle cx="52" cy="64" r="3.5" fill="rgb(31 31 36 / 14%)" />
+          <circle cx="64" cy="64" r="3.5" fill="rgb(31 31 36 / 14%)" />
+          <rect x="218" y="42" width="76" height="12" rx="6" fill="currentColor" />
+          <rect x="234" y="64" width="60" height="10" rx="5" fill="currentColor" opacity="0.7" />
+          <rect x="210" y="136" width="84" height="32" rx="10" fill="currentColor" />
+        </g>
+      ) : (
+        <g fill="currentColor" opacity="0.62">
+          <rect x="20" y="122" width="94" height="46" rx="12" />
+          <rect x="214" y="38" width="86" height="24" rx="12" />
+          <rect x="230" y="72" width="70" height="20" rx="10" opacity="0.7" />
+          <circle cx="264" cy="144" r="24" fill="none" stroke="currentColor" stroke-width="2.5" />
+          <path d="M282 162l12 12" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          <circle cx="64" cy="54" r="10" opacity="0.65" />
+        </g>
+      )}
+    </svg>
+    <span class="demo-card__badge">{meta.badge}</span>
+    <span class="demo-card__icon-tile" aria-hidden="true">
+      {
+        demo.icon ? (
+          <>
+            <img
+              src={demo.icon}
+              alt=""
+              width="48"
+              height="48"
+              loading="lazy"
+              decoding="async"
+              data-demo-icon
+            />
+            <span class="demo-card__monogram" hidden>{monogram}</span>
+          </>
+        ) : (
+          <span class="demo-card__monogram">{monogram}</span>
+        )
+      }
+    </span>
+    <span class="demo-card__try" aria-hidden="true">
+      试玩
+      <Icon name="arrow-right" />
+    </span>
+  </div>
+  <div class="demo-card__body">
+    <h3 class="demo-card__title">{demo.title}</h3>
+    <p class="demo-card__desc">{demo.description}</p>
+    <div class="demo-card__foot">
+      <div class="demo-card__tags">
+        {meta.tags.slice(0, 2).map((tag) => <span class="xhs-tag">#{tag}</span>)}
+      </div>
+      <span class="demo-card__go">
+        <span>体验</span>
+        <Icon name="arrow-right" />
+      </span>
+    </div>
+  </div>
+</a>
+
+<script>
+  document.querySelectorAll<HTMLImageElement>('img[data-demo-icon]').forEach((img) => {
+    const showFallback = () => {
+      img.hidden = true;
+      const fallback = img.nextElementSibling;
+      if (fallback instanceof HTMLElement) fallback.hidden = false;
+    };
+    if (img.complete && img.naturalWidth === 0) {
+      showFallback();
+    } else {
+      img.addEventListener('error', showFallback, { once: true });
+    }
+  });
+</script>

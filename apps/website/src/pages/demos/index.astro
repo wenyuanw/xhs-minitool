@@ -1,22 +1,140 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import DemoCard from '../../components/DemoCard.astro';
+import Icon from '../../components/Icon.astro';
 import demos from '../../data/demos.json';
+import { demoCategories, getDemoMeta } from '../../data/demoMeta';
 import { sonyShutterId, sonyShutterPreview } from '../../data/seo.mjs';
+
+const counts: Record<string, number> = { all: demos.length };
+for (const demo of demos) {
+  const cat = getDemoMeta(demo.id).category;
+  counts[cat] = (counts[cat] ?? 0) + 1;
+}
 ---
 
-<BaseLayout title="Demos" description="看看别人做的小红书小工具长什么样。">
+<BaseLayout title="示例广场" description="看看别人做的小红书小工具长什么样，点击即可在浏览器预览体验。">
   <main class="section">
-    <h1>示例小工具</h1>
-    <p class="lead">点开即可在浏览器体验。排行榜和收藏云同步依赖小红书客户端，网页预览会隐藏这些入口。</p>
-    <div class="demo-grid">
+    <header class="page-head">
+      <h1>示例广场</h1>
+      <p class="lead">点开即可在浏览器体验。排行榜和收藏云同步依赖小红书客户端，网页预览会隐藏这些入口。</p>
+    </header>
+
+    <div class="plaza-toolbar">
+      <div class="filter-pills" role="group" aria-label="按分类筛选" data-plaza-filters>
+        {
+          demoCategories.map((cat, index) => (
+            <button
+              type="button"
+              class="filter-pill"
+              data-filter={cat.id}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              <span>{cat.label}</span>
+              <span class="filter-pill__count">{counts[cat.id] ?? 0}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="plaza-search">
+        <span class="plaza-search__icon" aria-hidden="true">
+          <Icon name="search" />
+        </span>
+        <input
+          type="search"
+          id="plaza-search-input"
+          placeholder="搜索名称、标签或玩法…"
+          aria-label="搜索示例小工具"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          class="plaza-search__clear"
+          id="plaza-search-clear"
+          aria-label="清空搜索"
+          hidden
+        >
+          <Icon name="x" />
+        </button>
+      </div>
+    </div>
+
+    <p class="plaza-meta" id="plaza-count" aria-live="polite">共 {demos.length} 个示例</p>
+
+    <div class="plaza-grid" id="plaza-grid">
       {
         demos.map((demo) => (
-          <a class="demo-link" href={demo.id === sonyShutterId ? sonyShutterPreview : `/demos/${demo.id}/`}>
-            <h2>{demo.title}</h2>
-            <p>{demo.description}</p>
-          </a>
+          <DemoCard
+            demo={demo}
+            href={demo.id === sonyShutterId ? sonyShutterPreview : `/demos/${demo.id}/`}
+          />
         ))
       }
     </div>
+
+    <div class="plaza-empty" id="plaza-empty" hidden>
+      <h3>没有找到匹配的示例</h3>
+      <p>换个关键词试试，或切回「全部」查看所有内置小工具。</p>
+      <button type="button" class="btn btn-soft" id="plaza-reset">重置筛选</button>
+    </div>
   </main>
+
+  <script>
+    const filters = document.querySelectorAll<HTMLButtonElement>('[data-plaza-filters] [data-filter]');
+    const input = document.getElementById('plaza-search-input') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('plaza-search-clear');
+    const countEl = document.getElementById('plaza-count');
+    const emptyEl = document.getElementById('plaza-empty');
+    const resetBtn = document.getElementById('plaza-reset');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#plaza-grid [data-demo-card]'));
+
+    let currentCategory = 'all';
+
+    function applyFilters() {
+      const query = (input?.value ?? '').trim().toLowerCase();
+      if (clearBtn) clearBtn.hidden = (input?.value ?? '').length === 0;
+
+      let visible = 0;
+      for (const card of cards) {
+        const matchCat = currentCategory === 'all' || card.dataset.category === currentCategory;
+        const matchQuery = !query || (card.dataset.search ?? '').includes(query);
+        const show = matchCat && matchQuery;
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+
+      if (countEl) {
+        countEl.textContent =
+          currentCategory === 'all' && !query
+            ? `共 ${cards.length} 个示例`
+            : `找到 ${visible} 个匹配示例`;
+      }
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    }
+
+    filters.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentCategory = btn.dataset.filter ?? 'all';
+        filters.forEach((item) => item.setAttribute('aria-pressed', String(item === btn)));
+        applyFilters();
+      });
+    });
+
+    input?.addEventListener('input', applyFilters);
+    clearBtn?.addEventListener('click', () => {
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      applyFilters();
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      currentCategory = 'all';
+      if (input) input.value = '';
+      filters.forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.filter === 'all')));
+      applyFilters();
+    });
+  </script>
 </BaseLayout>
